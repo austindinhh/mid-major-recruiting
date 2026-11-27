@@ -9,7 +9,7 @@ Feature engineering and training pair construction.
 import numpy as np
 import pandas as pd
 
-from ..config import LAST_SEASON, SEASON_IN_PROGRESS, TARGET_METRIC, TRAINING_PAIRS_PATH
+from ..config import COVID_SEASON, LAST_SEASON, SEASON_IN_PROGRESS, TARGET_METRIC, TRAINING_PAIRS_PATH
 
 # Exact column names as they appear after feature engineering
 FEATURE_COLS = [
@@ -113,7 +113,6 @@ def build_player_features(
     ps = ps.sort_values(["id", "year"])
     ps["porpag_trend"] = ps.groupby("id")[TARGET_METRIC].diff()
 
-    # Cumulative seasons played per player through each season (used for eligibility)
     ps["seasons_played"] = ps.groupby("id").cumcount() + 1
 
     print(
@@ -122,6 +121,14 @@ def build_player_features(
         f"conf level fill rate: {ps['conf_barthag'].notna().mean():.1%}"
     )
     return ps
+
+
+def add_eligibility_seasons(players: pd.DataFrame, early_seasons: pd.DataFrame) -> pd.DataFrame:
+    """Seasons of eligibility used through each season: every season since ELIGIBILITY_FIRST_SEASON but 2020-21."""
+    seasons = pd.concat([early_seasons[["id", "year"]], players[["id", "year"]]]).drop_duplicates()
+    seasons = seasons.sort_values(["id", "year"])
+    seasons["eligibility_seasons"] = (seasons["year"] != COVID_SEASON).groupby(seasons["id"]).cumsum()
+    return players.merge(seasons, on=["id", "year"], how="left")
 
 
 def build_transfer_pairs(

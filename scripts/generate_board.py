@@ -13,10 +13,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import json
 import pandas as pd
 from src.config import (
-    APP_CONFIG_PATH, DATA_DIR, DEFAULT_SEASON, HIST_PREDS_PATH, LAST_SEASON, SEASON_IN_PROGRESS,
+    APP_CONFIG_PATH, DATA_DIR, DEFAULT_SEASON, HIST_PREDS_PATH, MAX_SEASONS, LAST_SEASON, SEASON_IN_PROGRESS,
 )
-from src.data.fetch import fetch_player_seasons, fetch_teams
-from src.features.build import build_player_features
+from src.data.fetch import fetch_early_seasons, fetch_player_seasons, fetch_teams
+from src.features.build import add_eligibility_seasons, build_player_features
 from src.model.predict import project_players, get_target_level, project_box_stats
 
 
@@ -28,19 +28,16 @@ def generate_boards(
     if players is None or teams is None:
         ps = fetch_player_seasons()
         teams = fetch_teams()
-        players = build_player_features(ps, teams)
+        players = add_eligibility_seasons(build_player_features(ps, teams), fetch_early_seasons())
 
     target_level = get_target_level(teams, season)
     print(f"[board] {season}: projecting to high-major level {target_level:.4f}")
 
     projected = project_players(players, teams, season=season, destination_level=target_level)
 
-    # Remove players who have exhausted their eligibility (5+ seasons played).
-    # Seniors with fewer than 5 seasons are still eligible as grad transfers.
-    if "seasons_played" in projected.columns:
-        before = len(projected)
-        projected = projected[projected["seasons_played"] < 5]
-        print(f"[board] {season}: removed {before - len(projected)} ineligible players (5+ seasons played)")
+    before = len(projected)
+    projected = projected[projected["eligibility_seasons"] < MAX_SEASONS]
+    print(f"[board] {season}: removed {before - len(projected)} ineligible players ({MAX_SEASONS}+ seasons used)")
 
     projected = project_box_stats(projected, target_level)
 
@@ -88,7 +85,7 @@ def generate_historical_predictions() -> None:
 def main() -> None:
     ps = fetch_player_seasons()
     teams = fetch_teams()
-    players = build_player_features(ps, teams)
+    players = add_eligibility_seasons(build_player_features(ps, teams), fetch_early_seasons())
 
     available_seasons = sorted(
         players["year"].dropna().astype(int).unique().tolist()

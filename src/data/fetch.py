@@ -18,6 +18,8 @@ from ..config import (
     BARTTORVIK_BASE,
     FIRST_SEASON,
     LAST_SEASON,
+    EARLY_SEASONS_PATH,
+    ELIGIBILITY_FIRST_SEASON,
     PLAYER_SEASONS_PATH,
     TRANSFERS_PATH,
     TEAMS_PATH,
@@ -184,6 +186,18 @@ def fetch_player_seasons(refresh: list[int] | None = None) -> pd.DataFrame:
 
 def fetch_teams(refresh: list[int] | None = None) -> pd.DataFrame:
     return _fetch_seasons(TEAMS_PATH, _fetch_team_season, "team-seasons", refresh)
+
+
+def fetch_early_seasons() -> pd.DataFrame:
+    """(id, year) for every player-season before FIRST_SEASON, used only to count seasons of eligibility used."""
+    cached = load(EARLY_SEASONS_PATH)
+    if cached is not None:
+        return cached
+    print(f"[fetch] Downloading {ELIGIBILITY_FIRST_SEASON}-{FIRST_SEASON - 1} player-seasons for eligibility counts...")
+    df = pd.concat([_fetch_player_season(y)[["id", "year"]] for y in range(ELIGIBILITY_FIRST_SEASON, FIRST_SEASON)],
+                   ignore_index=True).dropna().astype(int).drop_duplicates()
+    save(df, EARLY_SEASONS_PATH)
+    return df
 
 
 def fetch_transfers(force: bool = False) -> pd.DataFrame:

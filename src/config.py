@@ -7,6 +7,7 @@ DATA_DIR = ROOT / "data"
 PLAYER_SEASONS_PATH = DATA_DIR / "player_seasons.parquet"
 TRANSFERS_PATH = DATA_DIR / "transfers.parquet"
 TEAMS_PATH = DATA_DIR / "teams.parquet"
+EARLY_SEASONS_PATH = DATA_DIR / "early_seasons.parquet"
 TRAINING_PAIRS_PATH = DATA_DIR / "training_pairs.parquet"
 APP_CONFIG_PATH = DATA_DIR / "app_config.json"
 HIST_PREDS_PATH = DATA_DIR / "historical_predictions.parquet"
@@ -14,6 +15,9 @@ HIST_PREDS_PATH = DATA_DIR / "historical_predictions.parquet"
 # Data source
 BARTTORVIK_BASE = "https://barttorvik.com"
 FIRST_SEASON = 2012   # 2011-12 season; earliest year used for training pairs
+# Seasons before FIRST_SEASON are fetched only to count how many seasons a player has used, back to BartTorvik's first.
+ELIGIBILITY_FIRST_SEASON = 2008
+COVID_SEASON = 2021   # 2020-21 didn't count against anyone's eligibility
 LAST_SEASON = 2027    # 2026-27 season
 # True while LAST_SEASON is still being played. Its stats then stay out of training (a transfer isn't
 # judged on a handful of games) and the site opens on the season before. Set False once it's final.
@@ -33,6 +37,7 @@ MODEL_STAT_MODELS_PATH = MODEL_DIR / "stat_models.pkl"
 
 # Board
 MIN_GAMES = 10   # players below this are hidden from the board
+MAX_SEASONS = 5  # players who have used this many seasons are off the board (grad transfers get a fifth)
 
 # Comparable-transfer matching: production and physical profile weigh more than peripheral stats.
 COMP_FEATURES = ["porpag", "dporpag", "usg", "ts", "inches", "pos_num", "origin_level", "porpag_trend"]
