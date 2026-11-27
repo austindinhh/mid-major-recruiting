@@ -32,7 +32,7 @@ from src.config import (
     PERCENTILE_COLS, PLAYER_SEASONS_PATH, PLAYER_STAT_COLS, SITE_DATA_DIR, TRAINING_PAIRS_PATH,
 )
 from src.model.scouting import (
-    FEATURE_LABELS, SHOT_ZONES, comp_pool, conf_tier, contributions, find_comps, find_comps_batch, project,
+    FEATURE_LABELS, SHOT_ZONES, comp_pool, conf_tier, contributions, find_comps, find_comps_batch,
     season_label, shot_zones, tier_levels,
 )
 from src.features.build import FEATURE_COLS
@@ -145,7 +145,7 @@ def comp_demo(training_pairs, hist_preds) -> dict | None:
     }
 
 
-def methodology(player_seasons, training_pairs, hist_preds, model, season, dest_level) -> dict:
+def methodology(player_seasons, training_pairs, hist_preds, model, season) -> dict:
     """Every number the Methodology page prints, read from the pipeline's own files."""
     scores = json.loads(MODEL_SCORES_PATH.read_text(encoding="utf-8"))
     moves = hist_preds.merge(training_pairs[["id", "season", "dest_season", "porpag"]],
@@ -172,8 +172,7 @@ def methodology(player_seasons, training_pairs, hist_preds, model, season, dest_
 
     # How much each input moves projections: mean absolute contribution across the season's board players.
     players = pd.read_parquet(DATA_DIR / f"players_{season}.parquet")
-    board = project(players, tier_levels(players, dest_level)["High-Major"], model)
-    board = board[board["g"] >= MIN_GAMES]
+    board = players[players["g"] >= MIN_GAMES]
     contribs, _ = contributions(board, model)
     weight = (contribs.abs().mean() / contribs.abs().mean().sum()).to_dict()
 
@@ -197,13 +196,11 @@ def methodology(player_seasons, training_pairs, hist_preds, model, season, dest_
     }
 
 
-def export_season(season, dest_level, model, player_seasons, training_pairs, hist_preds, on_board, careers, hp_by_player,
+def export_season(season, model, player_seasons, training_pairs, hist_preds, on_board, careers, hp_by_player,
                   in_progress, out_dir) -> dict:
     players = pd.read_parquet(DATA_DIR / f"players_{season}.parquet")
-    tiers = tier_levels(players, dest_level)
-    projected = project(players, tiers["High-Major"], model)
-
-    board = projected[projected["g"] >= MIN_GAMES].sort_values("projected_porpag", ascending=False).copy()
+    tiers = tier_levels(players)
+    board = players[players["g"] >= MIN_GAMES].sort_values("projected_porpag", ascending=False).copy()
     board["rank"] = range(1, len(board) + 1)
     board = board.join(position_percentiles(board))
     board["id"] = board["id"].astype(int)
@@ -293,7 +290,7 @@ def load_inputs(app_config: dict) -> dict:
         careers.setdefault(pid, []).append({**r, "season_label": season_label(int(r["year"])), "tier": conf_tier(r["conf"])})
 
     return {
-        "dest_level": app_config["default_dest_level"], "model": model, "player_seasons": player_seasons,
+        "model": model, "player_seasons": player_seasons,
         "training_pairs": pd.read_parquet(TRAINING_PAIRS_PATH), "hist_preds": hist_preds, "on_board": on_board,
         "careers": careers, "hp_by_player": dict(tuple(hist_preds.groupby(hist_preds["id"].astype(int)))),
         "in_progress": app_config["in_progress_season"],
@@ -328,9 +325,9 @@ def main() -> None:
 
     inputs = load_inputs(app_config)
     player_seasons, training_pairs, hist_preds = inputs["player_seasons"], inputs["training_pairs"], inputs["hist_preds"]
-    model, dest_level = inputs["model"], inputs["dest_level"]
+    model = inputs["model"]
     _write(SITE_DATA_DIR / "methodology.json",
-           methodology(player_seasons, training_pairs, hist_preds, model, app_config["default_season"], dest_level))
+           methodology(player_seasons, training_pairs, hist_preds, model, app_config["default_season"]))
 
     # seasons.json goes last so a partial export never reaches the site.
     # A --seasons run keeps the entries for seasons it did not touch.

@@ -1,6 +1,6 @@
 """
 Per-player scouting math used by the static-site export:
-projection, feature contributions, comparable transfers and shot zones.
+feature contributions, comparable transfers and shot zones.
 """
 
 import numpy as np
@@ -54,9 +54,10 @@ def season_label(year: int) -> str:
     return f"{year - 1}-{str(year)[2:]}"
 
 
-def tier_levels(season_players: pd.DataFrame, high_major_level: float) -> dict:
-    # High-majors are excluded from the per-season player files, so the
-    # high-major level comes from app_config rather than this season's data.
+def tier_levels(season_players: pd.DataFrame) -> dict:
+    # High-majors are excluded from the per-season player files; the high-major level is the destination level
+    # generate_board.py projected them to.
+    high_major_level = float(season_players["destination_level"].iloc[0])
     conf_levels = season_players.groupby("conf")["conf_barthag"].first()
     mid_level = float(conf_levels[conf_levels.index.isin(MID_MAJOR_CONFERENCES)].mean())
     low_level = float(conf_levels[~conf_levels.index.isin(MID_MAJOR_CONFERENCES)].mean())
@@ -73,14 +74,6 @@ def conf_tier(conf: str) -> str:
     if conf in MID_MAJOR_CONFERENCES:
         return "mid"
     return "low"
-
-
-def project(players: pd.DataFrame, dest_level: float, model) -> pd.DataFrame:
-    df = players.copy()
-    df["destination_level"] = dest_level
-    feat_cols = [c for c in FEATURE_COLS if c in df.columns]
-    df["projected_porpag"] = model.predict(df[feat_cols])
-    return df
 
 
 def contributions(players: pd.DataFrame, model) -> tuple[pd.DataFrame, pd.Series]:
