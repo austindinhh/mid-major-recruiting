@@ -21,7 +21,6 @@ from ..config import (
     PLAYER_SEASONS_PATH,
     TRANSFERS_PATH,
     TEAMS_PATH,
-    TEAM_RENAMES,
 )
 from .cache import load, save
 
@@ -105,11 +104,6 @@ _TEAM_COLS = {"team": "team", "conf": "conf", "barthag": "barthag", "adjoe": "ad
               "adjde": "adj_d", "adjt": "adj_t", "WAB": "wab"}
 
 
-def _normalize_teams(df: pd.DataFrame) -> pd.DataFrame:
-    df["team"] = df["team"].replace(TEAM_RENAMES)
-    return df
-
-
 def _get_text(url: str) -> str:
     resp = _SESSION.get(url, timeout=60)
     resp.raise_for_status()
@@ -167,7 +161,7 @@ def _fetch_seasons(path, fetch_one, what: str, refresh: list[int] | None) -> pd.
     """Cached table of every season; downloads the `refresh` years again, or all of them if nothing is cached."""
     cached = load(path)
     if cached is not None and not refresh:
-        return _normalize_teams(cached)
+        return cached
 
     years = list(range(FIRST_SEASON, LAST_SEASON + 1)) if cached is None else sorted(refresh)
     span = str(years[0]) if len(years) == 1 else f"{years[0]}-{years[-1]}"
@@ -178,7 +172,7 @@ def _fetch_seasons(path, fetch_one, what: str, refresh: list[int] | None) -> pd.
         frames.append(frame)
         print(f"  year {year}: {len(frame)} rows")
 
-    df = _normalize_teams(pd.concat(frames, ignore_index=True).sort_values("year", kind="stable", ignore_index=True))
+    df = pd.concat(frames, ignore_index=True).sort_values("year", kind="stable", ignore_index=True)
     print(f"[fetch] {len(df):,} {what} rows loaded")
     save(df, path)
     return df
