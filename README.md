@@ -10,7 +10,7 @@ A scouting board that projects how every D1 player outside the high-majors would
 
 Raw numbers don't carry over between levels. Scoring 18 points a game in the Sun Belt is worth less than 18 in the Big Ten, and a staff working the transfer portal has hundreds of players to sort through each spring.
 
-Transfers make the translation learnable. A player who moves from a mid-major to a high-major is the same person playing at two levels, and that has happened thousands of times. The model learns from 8,449 of those moves, 2012 to 2026, how production changes with the size of the jump, then applies it to every current player.
+Transfers make the translation learnable. A player who moves from a mid-major to a high-major is the same person playing at two levels, and that has happened thousands of times. The model learns from 8,952 of those moves, 2012 to 2026, how production changes with the size of the jump, then applies it to every current player.
 
 ## The Site
 
@@ -44,11 +44,13 @@ Every model is scored with 5-fold cross-validation grouped by player, so no play
 
 | Model | MAE (PRPG) | RMSE |
 | --- | --- | --- |
-| No change (PRPG stays flat) | 1.012 | 1.324 |
-| Ridge regression | 0.851 ± 0.009 | 1.082 |
-| LightGBM | **0.846 ± 0.011** | 1.081 |
+| No change (PRPG stays flat) | 1.006 | 1.317 |
+| Ridge regression | 0.844 ± 0.019 | 1.074 |
+| LightGBM | **0.842 ± 0.019** | 1.074 |
 
 LightGBM's typical miss is 16% smaller than assuming production stays flat. Ridge comes close, so most of the signal is close to linear; the site uses LightGBM for its small edge and its per-player SHAP explanations.
+
+On past-season boards, a player who later transferred gets his projection from the cross-validation model that never saw him, so the board shows what the model would have said before knowing how he did.
 
 Similar transfers are the nearest past movers by weighted distance on scaled stats. A shot zone is marked better or worse only when his gap from the position average is bigger than one standard error of luck on his number of shots there.
 
@@ -56,9 +58,9 @@ Similar transfers are the nearest past movers by weighted distance on scaled sta
 
 - Player and team stats from [BartTorvik](https://barttorvik.com)
 - 15 seasons, 2011-12 through 2025-26
-- 72,321 player-seasons from 28,693 players
-- 8,449 transfers for training, counted when a player's school changes between seasons (renamed schools count as one school)
-- Board players need at least 10 games that season
+- 72,316 player-seasons from 28,551 players
+- 8,952 transfers for training, counted when a player's school changes between seasons (renamed schools count as one school)
+- Board players need at least 10 games that season and must have used fewer than five seasons (2020-21 doesn't count)
 
 ## Project Structure
 
