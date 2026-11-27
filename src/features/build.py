@@ -34,7 +34,7 @@ FEATURE_COLS = [
     "team_barthag", "team_adj_o", "team_adj_d",
     # Competition delta — the critical feature for the translation function
     "origin_level",       # mean barthag of origin conference that year
-    "destination_level",  # mean barthag of destination conference that year
+    "destination_level",  # mean barthag of destination conference in the origin season
     # Trajectory: year-over-year improvement/decline at origin
     "porpag_trend",       # porpag this season minus porpag prior season (NaN for first season)
     # Box plus/minus (pace/role-adjusted value; obpm adds signal beyond raw porpag)
@@ -128,7 +128,7 @@ def build_transfer_pairs(
     Produces one row per transfer event:
       - All FEATURE_COLS drawn from the player's origin season
       - origin_level  = conf_barthag at origin (already in players)
-      - destination_level = conf_barthag at destination (from dest-year row)
+      - destination_level = conf_barthag of the destination conference in the origin season
       - target = TARGET_METRIC value in the destination season
 
     Includes lateral and downward transfers so the model learns the full
@@ -162,6 +162,14 @@ def build_transfer_pairs(
         **{s: f"dest_{s}" for s in _dest_box_stats},
     })
     pairs = pairs.merge(dest, on=["id", "dest_season"], how="inner")
+
+    # The destination season's conference rating includes the transfer's own play there, so use the destination
+    # conference's rating from the origin season, as the board does. A conference that didn't exist yet keeps its
+    # destination-season rating.
+    known = players[["conf", "year", "conf_barthag"]].drop_duplicates(["conf", "year"]).rename(
+        columns={"conf": "to_conf", "year": "season", "conf_barthag": "known_level"})
+    pairs = pairs.merge(known, on=["to_conf", "season"], how="left")
+    pairs["destination_level"] = pairs.pop("known_level").fillna(pairs["destination_level"])
     if SEASON_IN_PROGRESS:
         partial = pairs["dest_season"] == LAST_SEASON
         print(f"[features] leaving out {partial.sum():,} transfers into {LAST_SEASON}, still in progress")
