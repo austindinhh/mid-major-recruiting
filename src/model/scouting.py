@@ -125,7 +125,7 @@ def find_comps_batch(
     if pool.empty:  # the first season has no completed transfers to compare with
         return {idx: [] for idx in players.index}
     P = pool[cols].to_numpy(float)
-    names = pool["player"].to_numpy()
+    ids = pool["id"].to_numpy()
 
     def ranges(rows: np.ndarray) -> np.ndarray:
         r = rows.max(axis=0) - rows.min(axis=0)
@@ -136,8 +136,8 @@ def find_comps_batch(
     T = players[cols].apply(pd.to_numeric, errors="coerce").fillna(0).to_numpy(float)
     R = np.tile(ranges(P), (len(players), 1))
     own = np.zeros((len(players), len(pool)), dtype=bool)
-    for i, name in enumerate(players["player"].to_numpy()):
-        mine = names == name
+    for i, pid in enumerate(players["id"].to_numpy()):
+        mine = ids == pid
         if mine.any():
             own[i] = mine
             if not mine.all():
@@ -147,7 +147,7 @@ def find_comps_batch(
     dist[own] = np.inf
 
     # One row per origin season can feed the same destination; keep the closest per transfer.
-    keys = list(zip(names, pool["dest_season"].to_numpy()))
+    keys = list(zip(ids, pool["dest_season"].to_numpy()))
     picks, owners = [], []
     for i, row in enumerate(dist):
         seen = set()
@@ -163,8 +163,8 @@ def find_comps_batch(
     # projected_porpag only exists for out-of-fold predictions (dest_season >= 2020).
     if hist_preds is not None:
         nearest = nearest.merge(
-            hist_preds[["player", "season", "dest_season", "projected_porpag"]],
-            on=["player", "season", "dest_season"],
+            hist_preds[["id", "season", "dest_season", "projected_porpag"]],
+            on=["id", "season", "dest_season"],
             how="left",
         )
     else:

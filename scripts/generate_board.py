@@ -85,7 +85,7 @@ def generate_historical_predictions() -> None:
     sub["error"] = sub["actual_porpag"] - sub["projected_porpag"]
 
     out = sub[[
-        "player", "from_team", "from_conf", "to_team", "to_conf",
+        "id", "player", "from_team", "from_conf", "to_team", "to_conf",
         "season", "dest_season", "projected_porpag", "actual_porpag", "error"
     ]].reset_index(drop=True)
 

@@ -108,12 +108,8 @@ def zone_averages(player_seasons: pd.DataFrame, season: int) -> dict:
     return out
 
 
-def prediction_vs_reality(stints: set, hp: pd.DataFrame | None) -> dict | None:
-    # hist_preds has no player id, so require the origin team and season to be in this player's career.
+def prediction_vs_reality(hp: pd.DataFrame | None) -> dict | None:
     if hp is None:
-        return None
-    hp = hp[[(t, int(s)) in stints for t, s in zip(hp["from_team"], hp["season"])]]
-    if hp.empty:
         return None
     latest = hp.sort_values(["dest_season", "season"], ascending=[False, False]).iloc[0]
     return {
@@ -152,8 +148,8 @@ def comp_demo(training_pairs, hist_preds) -> dict | None:
 def methodology(player_seasons, training_pairs, hist_preds, model, season, dest_level) -> dict:
     """Every number the Methodology page prints, read from the pipeline's own files."""
     scores = json.loads(MODEL_SCORES_PATH.read_text(encoding="utf-8"))
-    moves = hist_preds.merge(training_pairs[["player", "season", "dest_season", "porpag"]],
-                             on=["player", "season", "dest_season"])
+    moves = hist_preds.merge(training_pairs[["id", "season", "dest_season", "porpag"]],
+                             on=["id", "season", "dest_season"])
 
 
     # What moving up typically does: every move to a high-major, grouped by the role he had before it.
@@ -235,7 +231,7 @@ def export_season(season, dest_level, model, player_seasons, training_pairs, his
     player_bytes = 0
     for idx, row in zip(board.index, board.to_dict("records")):
         pid = int(row["id"])
-        career, stints = careers.get(pid, ([], set()))
+        career = careers.get(pid, [])
         top = drivers[idx]
         comps = comps_by_row[idx]
         zones = shot_zones(row)
@@ -269,7 +265,7 @@ def export_season(season, dest_level, model, player_seasons, training_pairs, his
                 }
                 for c in comps
             ],
-            "prediction_vs_reality": prediction_vs_reality(stints, hp_by_player.get(row["player"])),
+            "prediction_vs_reality": prediction_vs_reality(hp_by_player.get(pid)),
         })
 
     print(f"[export] {season}: {len(board)} players, board {board_bytes / 1024:.0f} KB, "
@@ -294,14 +290,12 @@ def load_inputs(app_config: dict) -> dict:
     careers = {}
     ordered = player_seasons.sort_values("year")
     for pid, r in zip(ordered["id"].astype(int), ordered[CAREER_COLS].to_dict("records")):
-        seasons_list, stints = careers.setdefault(pid, ([], set()))
-        seasons_list.append({**r, "season_label": season_label(int(r["year"])), "tier": conf_tier(r["conf"])})
-        stints.add((r["team"], int(r["year"])))
+        careers.setdefault(pid, []).append({**r, "season_label": season_label(int(r["year"])), "tier": conf_tier(r["conf"])})
 
     return {
         "dest_level": app_config["default_dest_level"], "model": model, "player_seasons": player_seasons,
         "training_pairs": pd.read_parquet(TRAINING_PAIRS_PATH), "hist_preds": hist_preds, "on_board": on_board,
-        "careers": careers, "hp_by_player": dict(tuple(hist_preds.groupby("player"))),
+        "careers": careers, "hp_by_player": dict(tuple(hist_preds.groupby(hist_preds["id"].astype(int)))),
         "in_progress": app_config["in_progress_season"],
     }
 
