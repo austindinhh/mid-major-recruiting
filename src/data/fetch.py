@@ -215,7 +215,8 @@ def fetch_transfers(force: bool = False) -> pd.DataFrame:
     origin = slim.rename(columns={"team": "from_team", "conf": "from_conf", "year": "season"})
     dest = slim.rename(columns={"team": "to_team", "conf": "to_conf", "year": "dest_season"})
 
-    pairs = origin.merge(dest, on=["id", "player"])
+    # Join on id alone: names change spelling between seasons ("Fred Gulley" -> "Fred Gulley III").
+    pairs = origin.merge(dest.drop(columns="player"), on="id")
     pairs = pairs[
         (pairs["dest_season"] - pairs["season"]).between(1, 2)
         & (pairs["from_team"] != pairs["to_team"])
