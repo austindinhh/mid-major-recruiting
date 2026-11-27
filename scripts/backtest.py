@@ -8,8 +8,8 @@ case_studies() — finds historical transfers the model projected well that deli
 
 Run: python scripts/backtest.py
 
-Note: the model is trained on all years including the backtest seasons, so this
-is an in-sample check that demonstrates the approach rather than a true holdout.
+Note: players whose later transfer the final model trained on are projected by the fold model that held them
+out, so their projections are out-of-fold; the folds still mix years, so this is not a walk-forward test.
 """
 
 import sys

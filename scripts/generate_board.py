@@ -46,26 +46,23 @@ def generate_boards(
 
 
 def generate_historical_predictions() -> None:
-    from sklearn.base import clone
-    from sklearn.model_selection import GroupKFold, cross_val_predict
-    from src.config import CV_N_FOLDS
     from src.features.build import FEATURE_COLS
-    from src.model.train import load_lgbm
+    from src.model.train import load_fold_models
 
-    lgbm = load_lgbm()
-    if lgbm is None:
-        print("[board] Skipping historical predictions: model not found.")
+    folds = load_fold_models()
+    if folds is None:
+        print("[board] Skipping historical predictions: fold models not found.")
         return
 
     pairs = pd.read_parquet(DATA_DIR / "training_pairs.parquet")
     feat_cols = [c for c in FEATURE_COLS if c in pairs.columns]
 
-    # Out-of-fold predictions on the same grouped split as training CV; the final
-    # model has seen every pair, so scoring it in-sample overstates accuracy.
-    pairs["projected_porpag"] = cross_val_predict(
-        clone(lgbm), pairs[feat_cols], pairs["target"],
-        groups=pairs["id"], cv=GroupKFold(n_splits=CV_N_FOLDS),
-    )
+    # Each pair is predicted by the fold model that held its player out; the final model has seen every pair,
+    # so scoring it in-sample overstates accuracy.
+    fold = pairs["id"].map(folds["fold_of_id"])
+    pairs["projected_porpag"] = float("nan")
+    for k, rows in pairs.groupby(fold):
+        pairs.loc[rows.index, "projected_porpag"] = folds["folds"][int(k)]["prpg"].predict(rows[feat_cols])
     sub = pairs[pairs["dest_season"] >= 2020].copy()
     sub["actual_porpag"] = sub["target"]
     sub["error"] = sub["actual_porpag"] - sub["projected_porpag"]

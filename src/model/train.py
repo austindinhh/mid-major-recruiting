@@ -9,6 +9,7 @@ Fitted models and CV scores are persisted to models/ for use in board generation
 """
 
 import json
+from functools import cache
 import numpy as np
 import pandas as pd
 import joblib
@@ -23,7 +24,7 @@ import lightgbm as lgb
 
 from ..config import (
     CV_N_FOLDS, RANDOM_SEED, TARGET_METRIC,
-    MODEL_DIR, MODEL_LGBM_PATH, MODEL_RIDGE_PATH, MODEL_SCORES_PATH, MODEL_STAT_MODELS_PATH,
+    MODEL_DIR, MODEL_FOLDS_PATH, MODEL_LGBM_PATH, MODEL_RIDGE_PATH, MODEL_SCORES_PATH, MODEL_STAT_MODELS_PATH,
 )
 
 
@@ -68,10 +69,8 @@ def train_ridge(
     return pipe, scores
 
 
-def train_lgbm(
-    X: pd.DataFrame, y: pd.Series, groups: pd.Series
-) -> tuple[lgb.LGBMRegressor, dict]:
-    model = lgb.LGBMRegressor(
+def _lgbm_regressor() -> lgb.LGBMRegressor:
+    return lgb.LGBMRegressor(
         n_estimators=1000,
         learning_rate=0.02,
         num_leaves=15,
@@ -83,6 +82,27 @@ def train_lgbm(
         n_jobs=1,
         verbose=-1,
     )
+
+
+def _stat_regressor() -> lgb.LGBMRegressor:
+    return lgb.LGBMRegressor(
+        n_estimators=500,
+        learning_rate=0.05,
+        num_leaves=15,
+        min_child_samples=20,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        reg_lambda=1.0,
+        random_state=RANDOM_SEED,
+        n_jobs=1,
+        verbose=-1,
+    )
+
+
+def train_lgbm(
+    X: pd.DataFrame, y: pd.Series, groups: pd.Series
+) -> tuple[lgb.LGBMRegressor, dict]:
+    model = _lgbm_regressor()
     scores = _cv_scores(model, X, y, groups)
     print(
         f"[model] LightGBM MAE={scores['mae']:.3f}+/-{scores['mae_std']:.3f}  "
@@ -128,6 +148,27 @@ _BOX_STATS = ["ppg", "rpg", "apg", "spg", "bpg"]
 _STAT_CONTEXT_FEATS = ["origin_level", "destination_level", "usg", "porpag", "exp_num", "inches", "pos_num"]
 
 
+def _stat_data(pairs: pd.DataFrame, stat: str) -> tuple[pd.DataFrame, pd.Series, list[str]] | None:
+    dest_col = f"dest_{stat}"
+    if dest_col not in pairs.columns or stat not in pairs.columns:
+        return None
+    feat_cols = [stat] + [f for f in _STAT_CONTEXT_FEATS if f in pairs.columns]
+    sub = pairs.dropna(subset=[dest_col])
+    if len(sub) < 100:
+        return None
+    return sub[feat_cols], sub[dest_col], feat_cols
+
+
+def _fit_stat_models(pairs: pd.DataFrame) -> dict:
+    models = {}
+    for stat in _BOX_STATS:
+        data = _stat_data(pairs, stat)
+        if data is not None:
+            X, y, feat_cols = data
+            models[stat] = {"model": _stat_regressor().fit(X, y), "feature_cols": feat_cols}
+    return models
+
+
 def train_stat_models(pairs: pd.DataFrame) -> tuple[dict, dict]:
     """
     Trains one LightGBM model per box stat (ppg, rpg, apg, spg, bpg) to translate
@@ -140,32 +181,14 @@ def train_stat_models(pairs: pd.DataFrame) -> tuple[dict, dict]:
     """
     models, scores = {}, {}
     for stat in _BOX_STATS:
-        dest_col = f"dest_{stat}"
-        if dest_col not in pairs.columns or stat not in pairs.columns:
-            print(f"[model] Stat model {stat}: skipped (missing column {dest_col})")
+        data = _stat_data(pairs, stat)
+        if data is None:
+            print(f"[model] Stat model {stat}: skipped (missing columns or too few rows)")
             continue
-        context = [f for f in _STAT_CONTEXT_FEATS if f in pairs.columns]
-        feat_cols = [stat] + context
-        sub = pairs[[c for c in feat_cols + [dest_col] if c in pairs.columns]].copy()
-        sub = sub.dropna(subset=[dest_col])
-        if len(sub) < 100:
-            print(f"[model] Stat model {stat}: skipped (only {len(sub)} complete rows)")
-            continue
-        X = sub[feat_cols]
-        y = sub[dest_col]
-        model = lgb.LGBMRegressor(
-            n_estimators=500,
-            learning_rate=0.05,
-            num_leaves=15,
-            min_child_samples=20,
-            subsample=0.8,
-            colsample_bytree=0.8,
-            reg_lambda=1.0,
-            random_state=RANDOM_SEED,
-            n_jobs=1,
-            verbose=-1,
-        )
-        groups = pairs.loc[sub.index, "id"]
+        X, y, feat_cols = data
+        sub = pairs.loc[X.index]
+        model = _stat_regressor()
+        groups = sub["id"]
         cv = _cv_scores(model, X, y, groups)
         flat = sub[stat].dropna()
         naive = {
@@ -191,4 +214,35 @@ def save_stat_models(models: dict) -> None:
 def load_stat_models() -> dict | None:
     if MODEL_STAT_MODELS_PATH.exists():
         return joblib.load(MODEL_STAT_MODELS_PATH)
+    return None
+
+
+def train_fold_models(pairs: pd.DataFrame, X: pd.DataFrame, y: pd.Series, groups: pd.Series) -> dict:
+    """
+    The PRPG and box-stat models refit on each CV training split, with the same grouped folds as the scores. A
+    projection for a player whose later transfer the final model trained on comes from the fold that held him out,
+    so past boards and past predictions show what the model would say without knowing how he did.
+    """
+    folds, fold_of_id = [], {}
+    for k, (train, test) in enumerate(GroupKFold(n_splits=CV_N_FOLDS).split(X, y, groups)):
+        folds.append({
+            "prpg": _lgbm_regressor().fit(X.iloc[train], y.iloc[train]),
+            "stats": _fit_stat_models(pairs.iloc[train]),
+        })
+        fold_of_id.update(dict.fromkeys(groups.iloc[test].astype(int).tolist(), k))
+    last_dest = pairs.groupby("id")["dest_season"].max().astype(int)
+    print(f"[model] Fit {len(folds)} fold models for out-of-fold projections")
+    return {"folds": folds, "fold_of_id": fold_of_id, "last_dest_of_id": dict(zip(last_dest.index.astype(int), last_dest))}
+
+
+def save_fold_models(folds: dict) -> None:
+    MODEL_DIR.mkdir(exist_ok=True)
+    joblib.dump(folds, MODEL_FOLDS_PATH, compress=3)
+    print(f"[model] Saved fold models to {MODEL_FOLDS_PATH.name}")
+
+
+@cache
+def load_fold_models() -> dict | None:
+    if MODEL_FOLDS_PATH.exists():
+        return joblib.load(MODEL_FOLDS_PATH)
     return None

@@ -76,11 +76,14 @@ def conf_tier(conf: str) -> str:
     return "low"
 
 
-def contributions(players: pd.DataFrame, model) -> tuple[pd.DataFrame, pd.Series]:
-    """LightGBM pred_contrib for every row: (per-feature contributions, bias)."""
+def contributions(players: pd.DataFrame, model, folds: dict | None) -> tuple[pd.DataFrame, pd.Series]:
+    """LightGBM pred_contrib for every row from the model that projected it: (per-feature contributions, bias)."""
     feat_cols = [c for c in FEATURE_COLS if c in players.columns]
     X = players[feat_cols].astype(float)
-    raw = model.predict(X, pred_contrib=True)
+    raw = np.empty((len(X), len(feat_cols) + 1))
+    for k, rows in pd.Series(np.arange(len(X))).groupby(players["model_fold"].to_numpy()):
+        m = model if k < 0 else folds["folds"][k]["prpg"]
+        raw[rows.to_numpy()] = m.predict(X.iloc[rows.to_numpy()], pred_contrib=True)
     contribs = pd.DataFrame(raw[:, :-1], index=players.index, columns=feat_cols)
     bias = pd.Series(raw[:, -1], index=players.index)
     return contribs, bias

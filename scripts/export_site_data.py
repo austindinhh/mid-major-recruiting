@@ -36,7 +36,7 @@ from src.model.scouting import (
     season_label, shot_zones, tier_levels,
 )
 from src.features.build import FEATURE_COLS
-from src.model.train import load_lgbm
+from src.model.train import load_fold_models, load_lgbm
 
 BOX_STATS = ["ppg", "rpg", "apg", "spg", "bpg"]
 CAREER_COLS = ["year", "team", "conf", "g", "mpg", "ppg", "porpag", "dporpag", "usg", "ts", "ast"]
@@ -145,7 +145,7 @@ def comp_demo(training_pairs, hist_preds) -> dict | None:
     }
 
 
-def methodology(player_seasons, training_pairs, hist_preds, model, season) -> dict:
+def methodology(player_seasons, training_pairs, hist_preds, model, folds, season) -> dict:
     """Every number the Methodology page prints, read from the pipeline's own files."""
     scores = json.loads(MODEL_SCORES_PATH.read_text(encoding="utf-8"))
     moves = hist_preds.merge(training_pairs[["id", "season", "dest_season", "porpag"]],
@@ -173,7 +173,7 @@ def methodology(player_seasons, training_pairs, hist_preds, model, season) -> di
     # How much each input moves projections: mean absolute contribution across the season's board players.
     players = pd.read_parquet(DATA_DIR / f"players_{season}.parquet")
     board = players[players["g"] >= MIN_GAMES]
-    contribs, _ = contributions(board, model)
+    contribs, _ = contributions(board, model, folds)
     weight = (contribs.abs().mean() / contribs.abs().mean().sum()).to_dict()
 
     return {
@@ -196,7 +196,7 @@ def methodology(player_seasons, training_pairs, hist_preds, model, season) -> di
     }
 
 
-def export_season(season, model, player_seasons, training_pairs, hist_preds, on_board, careers, hp_by_player,
+def export_season(season, model, folds, player_seasons, training_pairs, hist_preds, on_board, careers, hp_by_player,
                   in_progress, out_dir) -> dict:
     players = pd.read_parquet(DATA_DIR / f"players_{season}.parquet")
     tiers = tier_levels(players)
@@ -221,7 +221,7 @@ def export_season(season, model, player_seasons, training_pairs, hist_preds, on_
         print(f"[export] {season}: no players with {MIN_GAMES}+ games yet")
         return {**summary, "player_bytes": 0}
 
-    contribs, bias = contributions(board, model)
+    contribs, bias = contributions(board, model, folds)
     # Whole-season steps; the loop below only assembles each player's file.
     comps_by_row = find_comps_batch(board, comp_pool(training_pairs, season), hist_preds)
     drivers = top_drivers(contribs)
@@ -290,7 +290,7 @@ def load_inputs(app_config: dict) -> dict:
         careers.setdefault(pid, []).append({**r, "season_label": season_label(int(r["year"])), "tier": conf_tier(r["conf"])})
 
     return {
-        "model": model, "player_seasons": player_seasons,
+        "model": model, "folds": load_fold_models(), "player_seasons": player_seasons,
         "training_pairs": pd.read_parquet(TRAINING_PAIRS_PATH), "hist_preds": hist_preds, "on_board": on_board,
         "careers": careers, "hp_by_player": dict(tuple(hist_preds.groupby(hist_preds["id"].astype(int)))),
         "in_progress": app_config["in_progress_season"],
@@ -325,9 +325,9 @@ def main() -> None:
 
     inputs = load_inputs(app_config)
     player_seasons, training_pairs, hist_preds = inputs["player_seasons"], inputs["training_pairs"], inputs["hist_preds"]
-    model = inputs["model"]
+    model, folds = inputs["model"], inputs["folds"]
     _write(SITE_DATA_DIR / "methodology.json",
-           methodology(player_seasons, training_pairs, hist_preds, model, app_config["default_season"]))
+           methodology(player_seasons, training_pairs, hist_preds, model, folds, app_config["default_season"]))
 
     # seasons.json goes last so a partial export never reaches the site.
     # A --seasons run keeps the entries for seasons it did not touch.

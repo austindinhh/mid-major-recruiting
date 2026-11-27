@@ -28,6 +28,8 @@ from src.model.train import (
     save_models,
     train_stat_models,
     save_stat_models,
+    train_fold_models,
+    save_fold_models,
 )
 
 
@@ -76,6 +78,9 @@ def main() -> None:
     print("\n=== Step 4: Train box stat translation models ===")
     stat_models, stat_scores = train_stat_models(pairs)
     save_stat_models(stat_models)
+
+    print("\n=== Step 5: Fit fold models for out-of-fold projections ===")
+    save_fold_models(train_fold_models(pairs, X, y, groups))
 
     all_scores = {
         "naive": naive_scores,
