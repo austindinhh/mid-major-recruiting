@@ -219,7 +219,7 @@ export function PlayerPage() {
             {pvr && (
               <section aria-labelledby="pvr">
             <SectionHead id="pvr" title="Prediction vs. Reality">
-              <p className="def-p">His most recent transfer: what the model predicted for that move without seeing its result, and what he did. Difference is actual minus predicted.</p>
+              <p className="def-p">The transfer he made after this season: what the model predicted for that move without seeing its result, and what he did. Difference is actual minus predicted.</p>
             </SectionHead>
             <p className={styles.pvrMove}>{pvr.from_team} ({confName(pvr.from_conf)}) to {pvr.to_team} ({confName(pvr.to_conf)}), {seasonLabel(pvr.dest_season)}</p>
             <dl className={styles.pvr}>

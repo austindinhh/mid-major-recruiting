@@ -108,16 +108,20 @@ def zone_averages(player_seasons: pd.DataFrame, season: int) -> dict:
     return out
 
 
-def prediction_vs_reality(hp: pd.DataFrame | None) -> dict | None:
+def prediction_vs_reality(hp: pd.DataFrame | None, season: int) -> dict | None:
+    """His transfer out of `season`, the move this page projects; None if he didn't transfer after it."""
     if hp is None:
         return None
-    latest = hp.sort_values(["dest_season", "season"], ascending=[False, False]).iloc[0]
+    move = hp[hp["season"] == season]
+    if move.empty:
+        return None
+    row = move.iloc[0]
     return {
-        "from_team": latest["from_team"], "from_conf": latest["from_conf"],
-        "to_team": latest["to_team"], "to_conf": latest["to_conf"],
-        "season": latest["season"], "dest_season": latest["dest_season"],
-        "projected_porpag": latest["projected_porpag"], "actual_porpag": latest["actual_porpag"],
-        "error": latest["error"],
+        "from_team": row["from_team"], "from_conf": row["from_conf"],
+        "to_team": row["to_team"], "to_conf": row["to_conf"],
+        "season": row["season"], "dest_season": row["dest_season"],
+        "projected_porpag": row["projected_porpag"], "actual_porpag": row["actual_porpag"],
+        "error": row["error"],
     }
 
 
@@ -262,7 +266,7 @@ def export_season(season, model, folds, player_seasons, training_pairs, hist_pre
                 }
                 for c in comps
             ],
-            "prediction_vs_reality": prediction_vs_reality(hp_by_player.get(pid)),
+            "prediction_vs_reality": prediction_vs_reality(hp_by_player.get(pid), season),
         })
 
     print(f"[export] {season}: {len(board)} players, board {board_bytes / 1024:.0f} KB, "
