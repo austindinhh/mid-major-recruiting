@@ -17,7 +17,8 @@ FEATURE_COLS = [
     TARGET_METRIC,
     "dporpag",            # defensive production (two-way value signal)
     # Usage / role
-    "usg", "min", "mpg", "g",
+    "usg", "min", "mpg",
+    "g_share",            # games played / team games; a raw count reads every in-season player as a small role
     # Offensive efficiency
     "ortg", "ts", "efg", "three_pa_rate", "ft_pct", "ftr",
     # Distributional skills
@@ -104,6 +105,9 @@ def build_player_features(
     # Attach conference competition level
     conf_lvl = _conf_levels(teams)
     ps = ps.merge(conf_lvl, on=["conf", "year"], how="left")
+
+    # The most games anyone on the roster played stands in for team games, which the team file doesn't have.
+    ps["g_share"] = ps["g"] / ps.groupby(["team", "year"])["g"].transform("max")
 
     # Year-over-year PORPAG trajectory (requires player to have a prior season)
     ps = ps.sort_values(["id", "year"])

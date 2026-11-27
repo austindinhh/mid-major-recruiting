@@ -12,7 +12,7 @@ import styles from "./MethodologyPage.module.css";
 const GROUPS: { title: string; keys: string[] }[] = [
   { title: "Production", keys: ["porpag", "dporpag", "obpm", "dbpm", "porpag_trend"] },
   { title: "Team and level of competition", keys: ["team_barthag", "team_adj_o", "team_adj_d", "origin_level", "destination_level"] },
-  { title: "Role", keys: ["usg", "min", "mpg", "g"] },
+  { title: "Role", keys: ["usg", "min", "mpg", "g_share"] },
   { title: "Scoring and shooting", keys: ["ts", "efg", "ortg", "three_pa_rate", "ftr", "ft_pct"] },
   { title: "Profile", keys: ["inches", "pos_num", "exp_num", "rec"] },
   { title: "Playmaking", keys: ["ast", "to"] },

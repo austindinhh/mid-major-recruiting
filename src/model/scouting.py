@@ -36,7 +36,7 @@ FEATURE_LABELS = {
     "ftr":              "Free throw rate",
     "efg":              "Effective FG percentage",
     "three_pa_rate":    "3-point attempt rate",
-    "g":                "Games played",
+    "g_share":          "Share of team games played",
     "min":              "Share of team minutes",
     "exp_num":          "Class year",
     "inches":           "Height",
