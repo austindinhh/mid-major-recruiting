@@ -97,7 +97,7 @@ _BT_PLAYER_COL_MAP = {
     63: "ppg",
     64: "pos",
     # 65: FTM/FGA (non-standard, not needed) — skip
-    # 66: birthdate — skip
+    66: "birthdate",
     # 67-78: newer additions — skip
 }
 
@@ -132,7 +132,7 @@ def _fetch_player_season(year: int) -> pd.DataFrame:
 
     df = raw[list(_BT_PLAYER_COL_MAP)].rename(columns=_BT_PLAYER_COL_MAP)
     for col in df.columns:
-        if col not in ("player", "team", "conf", "exp", "hgt", "pos"):
+        if col not in ("player", "team", "conf", "exp", "hgt", "pos", "birthdate"):
             df[col] = pd.to_numeric(df[col], errors="coerce")
 
     df["inches"] = _hgt_to_inches(df["hgt"])

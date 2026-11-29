@@ -38,17 +38,19 @@ Projected PRPG is the model's estimate for a player's first season at a team in 
 
 ## Model
 
-The projection is a LightGBM model with 30 inputs in eight groups: production (including improvement from last season), team and level of competition (including the size of the jump), role, scoring and shooting, profile (height, position, class, recruiting rank), playmaking, rebounding and defense. The player page explains each projection with SHAP values.
+The projection is a LightGBM model with 31 inputs in eight groups: production (including improvement from last season), team and level of competition (including the size of the jump), role, scoring and shooting, profile (height, position, class, age, recruiting rank), playmaking, rebounding and defense. The player page explains each projection with SHAP values.
+
+Age is counted in whole years on November 1 of the season. When BartTorvik has no birthdate for a player, it lists October 15 and fills in the real date later, more often for players who went on to do well. Exact ages would let the model spot those placeholders and learn from what happened afterward, so it only sees whole years.
 
 Every model is scored with 5-fold cross-validation grouped by player, so no player appears in both training and test:
 
 | Model | MAE (PRPG) | RMSE |
 | --- | --- | --- |
 | No change (PRPG stays flat) | 1.006 | 1.317 |
-| Ridge regression | 0.844 ± 0.019 | 1.074 |
-| LightGBM | **0.842 ± 0.019** | 1.074 |
+| Ridge regression | 0.839 ± 0.018 | 1.069 |
+| LightGBM | **0.835 ± 0.018** | 1.067 |
 
-LightGBM's typical miss is 16% smaller than assuming production stays flat. Ridge comes close, so most of the signal is close to linear; the site uses LightGBM for its small edge and its per-player SHAP explanations.
+LightGBM's typical miss is 17% smaller than assuming production stays flat. Ridge comes close, so most of the signal is close to linear; the site uses LightGBM for its small edge and its per-player SHAP explanations.
 
 On past-season boards, a player who later transferred gets his projection from the cross-validation model that never saw him, so the board shows what the model would have said before knowing how he did.
 

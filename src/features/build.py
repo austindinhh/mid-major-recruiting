@@ -27,6 +27,7 @@ FEATURE_COLS = [
     "oreb_rate", "dreb_rate", "blk", "stl",
     # Player profile
     "exp_num",    # Fr=1, So=2, Jr=3, Sr=4, Gr=5
+    "age",        # whole years on Nov 1 of the season
     "inches",
     "pos_num",    # guard=1, wing=2, forward=3, post=4
     # Recruit visibility proxy (higher = less hidden)
@@ -90,6 +91,12 @@ def build_player_features(
 
     # Encode position
     ps["pos_num"] = ps["pos"].map(_POS_MAP)
+
+    # BartTorvik fills unknown birthdates with Oct 15 and later backfills real ones, more often for players who went
+    # on to do well. Whole years keep the model from spotting the placeholder (always X.05 years old on Nov 1),
+    # which would leak that future.
+    opening = pd.to_datetime((ps["year"] - 1).astype(str) + "-11-01")
+    ps["age"] = np.floor((opening - pd.to_datetime(ps["birthdate"], errors="coerce")).dt.days / 365.25)
 
     # Join team-level ratings. SOS is left out: the 2024+ T-Rank scrape has no
     # SOS column, so every current player would fall down the missing-value branch.

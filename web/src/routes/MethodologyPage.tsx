@@ -14,7 +14,7 @@ const GROUPS: { title: string; keys: string[] }[] = [
   { title: "Team and level of competition", keys: ["team_barthag", "team_adj_o", "team_adj_d", "origin_level", "destination_level"] },
   { title: "Role", keys: ["usg", "min", "mpg", "g_share"] },
   { title: "Scoring and shooting", keys: ["ts", "efg", "ortg", "three_pa_rate", "ftr", "ft_pct"] },
-  { title: "Profile", keys: ["inches", "pos_num", "exp_num", "rec"] },
+  { title: "Profile", keys: ["inches", "pos_num", "exp_num", "age", "rec"] },
   { title: "Playmaking", keys: ["ast", "to"] },
   { title: "Rebounding", keys: ["oreb_rate", "dreb_rate"] },
   { title: "Defense", keys: ["blk", "stl"] },
@@ -134,7 +134,7 @@ export function MethodologyPage() {
         </div>
       }>
         <p>
-          {data.features.length} stats from his latest season, from scoring and shooting to his height, class year and how
+          {data.features.length} stats from his latest season, from scoring and shooting to his height, age, class year and how
           strong his team and conference were.
         </p>
         <p>

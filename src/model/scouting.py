@@ -39,6 +39,7 @@ FEATURE_LABELS = {
     "g_share":          "Share of team games played",
     "min":              "Share of team minutes",
     "exp_num":          "Class year",
+    "age":              "Age",
     "inches":           "Height",
     "team_adj_o":       "Team adjusted offense",
     "pos_num":          "Position",
