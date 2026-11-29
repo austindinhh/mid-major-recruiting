@@ -69,14 +69,19 @@ def train_ridge(
     return pipe, scores
 
 
+# Small trees with row and column sampling; 15 leaves overfit the ~9,000 pairs. LightGBM only bags rows when
+# subsample_freq > 0. Huber loss keeps a few huge misses (injuries, role changes) from pulling the fit.
 def _lgbm_regressor() -> lgb.LGBMRegressor:
     return lgb.LGBMRegressor(
+        objective="huber",
+        alpha=1.5,
         n_estimators=1000,
         learning_rate=0.02,
-        num_leaves=15,
+        num_leaves=7,
         min_child_samples=20,
         subsample=0.8,
-        colsample_bytree=0.8,
+        subsample_freq=1,
+        colsample_bytree=0.5,
         reg_lambda=1.0,
         random_state=RANDOM_SEED,
         n_jobs=1,
@@ -88,9 +93,10 @@ def _stat_regressor() -> lgb.LGBMRegressor:
     return lgb.LGBMRegressor(
         n_estimators=500,
         learning_rate=0.05,
-        num_leaves=15,
+        num_leaves=7,
         min_child_samples=20,
         subsample=0.8,
+        subsample_freq=1,
         colsample_bytree=0.8,
         reg_lambda=1.0,
         random_state=RANDOM_SEED,
@@ -145,7 +151,7 @@ def load_lgbm() -> lgb.LGBMRegressor | None:
 # Box stats to translate across competition levels (scoring, rebounding, playmaking, defense)
 _BOX_STATS = ["ppg", "rpg", "apg", "spg", "bpg"]
 # Context features shared across all per-stat models
-_STAT_CONTEXT_FEATS = ["origin_level", "destination_level", "usg", "porpag", "exp_num", "inches", "pos_num"]
+_STAT_CONTEXT_FEATS = ["origin_level", "destination_level", "usg", "porpag", "exp_num", "age", "inches", "pos_num"]
 
 
 def _stat_data(pairs: pd.DataFrame, stat: str) -> tuple[pd.DataFrame, pd.Series, list[str]] | None:

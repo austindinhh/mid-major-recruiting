@@ -227,7 +227,7 @@ export function MethodologyPage() {
         <dl className={styles.facts}>
           <div><dt>Target</dt><dd>PRPG in the first season after a transfer</dd></div>
           <div><dt>Features</dt><dd>{data.features.length} stats from his last season before the move, plus the strength of his old and new conferences</dd></div>
-          <div><dt>Model</dt><dd>LightGBM gradient-boosted trees (1,000 trees, learning rate 0.02, 15 leaves, 80% row and column sampling)</dd></div>
+          <div><dt>Model</dt><dd>LightGBM gradient-boosted trees (1,000 trees, learning rate 0.02, 7 leaves, 80% of rows and 50% of stats per tree, Huber loss)</dd></div>
           <div><dt>Baselines</dt><dd>No change (PRPG carries over) and ridge regression on the same features</dd></div>
           <div><dt>Validation</dt><dd>{data.cv_folds}-fold cross-validation grouped by player, so no player appears in both training and testing</dd></div>
         </dl>

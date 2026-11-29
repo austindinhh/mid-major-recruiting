@@ -48,9 +48,9 @@ Every model is scored with 5-fold cross-validation grouped by player, so no play
 | --- | --- | --- |
 | No change (PRPG stays flat) | 1.006 | 1.317 |
 | Ridge regression | 0.839 ± 0.018 | 1.069 |
-| LightGBM | **0.835 ± 0.018** | 1.067 |
+| LightGBM | **0.825 ± 0.020** | 1.058 |
 
-LightGBM's typical miss is 17% smaller than assuming production stays flat. Ridge comes close, so most of the signal is close to linear; the site uses LightGBM for its small edge and its per-player SHAP explanations.
+LightGBM's typical miss is 18% smaller than assuming production stays flat. Ridge comes close, so most of the signal is close to linear; the site uses LightGBM for its small edge and its per-player SHAP explanations.
 
 On past-season boards, a player who later transferred gets his projection from the cross-validation model that never saw him, so the board shows what the model would have said before knowing how he did.
 
