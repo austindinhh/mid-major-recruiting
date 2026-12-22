@@ -111,3 +111,18 @@
   --control-track: #3A3E45;
   --backdrop: rgb(0 0 0 / 0.6);
 }
+
+/* High contrast requested by the OS: darker muted text, hairlines and control edges in both themes. */
+@media (prefers-contrast: more) {
+  :root[data-theme="light"] {
+    --ink-muted: #3E4754;
+    --line: #9AA5B5;
+    --control-track: #8C97A8;
+  }
+  :root[data-theme="dark"] {
+    --ink: #FFFFFF;
+    --ink-muted: #CDD1D7;
+    --line: #5A6069;
+    --control-track: #7A808A;
+  }
+}

@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 
-export function InfoButton({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+export function InfoButton({ label, children, className = "", popClassName = "" }: { label: string; children: ReactNode; className?: string; popClassName?: string }) {
   const id = useId();
   return (
     <>
@@ -11,7 +11,7 @@ export function InfoButton({ label, children, className = "" }: { label: string;
           <circle cx="8" cy="4.6" r="1" fill="currentColor" />
         </svg>
       </button>
-      <div className="def" id={id} popover="auto">{children}</div>
+      <div className={`def ${popClassName}`} id={id} popover="auto">{children}</div>
     </>
   );
 }

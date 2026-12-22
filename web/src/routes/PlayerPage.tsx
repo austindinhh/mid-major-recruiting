@@ -131,7 +131,7 @@ export function PlayerPage() {
                 <dt><DefButton label={s.label}><p className="def-p">{s.help}</p></DefButton></dt>
                 <dd className={styles.value}>{num(raw, s.digits)}</dd>
                 {p != null && (
-                  <dd className={styles.chip} style={heatStyle(p, dark)}>
+                  <dd className={styles.chip} style={heatStyle(p, dark, "strip")}>
                     {ordinal(p)}<span className="visually-hidden"> percentile among {posLabel}</span>
                   </dd>
                 )}

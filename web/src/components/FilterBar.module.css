@@ -136,3 +136,8 @@
   .control, .menuButton, .segmented, .sheetButton, .chip, .sheetDone, .saveButton, .confSearch { border: 1px solid ButtonText; }
   .toggle[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
+
+/* High contrast requested by the OS: give the soft tracks a visible edge. */
+@media (prefers-contrast: more) {
+  .control, .menuButton, .segmented, .sheetButton, .chip, .confSearch { border-color: var(--ink-muted); }
+}

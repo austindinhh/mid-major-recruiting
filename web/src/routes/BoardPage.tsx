@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { useApp } from "../appContext";
 import { BoardList, BoardListSkeleton } from "../components/BoardList";
-import { BoardTable, BoardTableSkeleton } from "../components/BoardTable";
+import { BoardTable, BoardTableSkeleton, COLUMN_HEADERS, COLUMN_HELP } from "../components/BoardTable";
 import { ActiveFilters, FilterBar } from "../components/FilterBar";
 import { HeatKey } from "../components/HeatKey";
 import { InfoButton } from "../components/InfoButton";
@@ -79,12 +79,18 @@ export function BoardPage() {
     <>
       <div className={`${styles.header} board-wide`}>
         <h1>{entry ? `${entry.label} Board` : "Board"}</h1>
-        <InfoButton label="the board">
+        <InfoButton label="the board" popClassName="def-long">
           <p className="def-p">Every D1 player outside the high-majors with at least {seasons?.min_games ?? 10} games, ranked by projected PRPG at a Big Ten school. Select a player for his summary.</p>
           {entry?.in_progress && <p className="def-p">This season is still being played. Players join the board once they reach {seasons?.min_games ?? 10} games, and their stats update as games are played.</p>}
           {rows?.length !== 0 && <>
-          <p className="def-p">Change is his projected PRPG minus his current PRPG.</p>
-          <p className="def-p">Stat shading shows his percentile among players at his position, using the key above the table. Hover a stat for its exact percentile. TO% is flipped: blue means few turnovers. Players under {MIN_FGA} shot attempts sort last on TS% and FTR, and players under {MIN_MPG} minutes a game sort last on the other rate stats.</p>
+          {compact
+            ? <p className="def-p">Open a player to see his percentile among players at his position for each stat.</p>
+            : <p className="def-p">Stat shading shows his percentile among players at his position, using the key above the table. Hover a stat for its exact percentile, or open a player to see all of them. TO% is flipped: blue means few turnovers. Players under {MIN_FGA} shot attempts sort last on TS% and FTR, and players under {MIN_MPG} minutes a game sort last on the other rate stats.</p>}
+          <dl className={styles.glossary}>
+            {(Object.keys(COLUMN_HELP) as (keyof typeof COLUMN_HELP)[]).map((k) => (
+              <div key={k}><dt>{COLUMN_HEADERS[k]}</dt><dd>{COLUMN_HELP[k]}</dd></div>
+            ))}
+          </dl>
           </>}
         </InfoButton>
         {rows && shown && (

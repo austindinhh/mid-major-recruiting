@@ -96,7 +96,7 @@ export function PlayerDrawer({ row, season, boardSize, onClose }: Props) {
                 <div key={s.key}>
                   <dt>{s.label}</dt>
                   <dd>{player || s.key === "porpag" || s.key === "dporpag" ? num(stat(s.key), s.digits) : <span className="skeleton" style={{ display: "inline-block", width: 36, height: 18 }} />}</dd>
-                  {p != null && <dd className={styles.chip} style={heatStyle(p, dark)}>{ordinal(p)}</dd>}
+                  {p != null && <dd className={styles.chip} style={heatStyle(p, dark, "strip")}>{ordinal(p)}</dd>}
                 </div>
               );
             })}

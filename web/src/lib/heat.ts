@@ -5,12 +5,17 @@ import { pctShown } from "./format";
 // mixed in OKLab so the ramp looks even, and each cell picks whichever text color reads better on it.
 // Each theme has its own ends: the light theme pairs mid-tone ends with navy text; the dark theme
 // uses deeper ends so white text stays at 4.5:1 or better at every percentile.
+// Each cell mixes from the surface it sits on (page, zebra row or stat strip), so a light tint never
+// reads as a hole in its row. The dark low end leans red so its dim steps read as rust, not brown.
 const THEMES = {
-  light: { base: "#FFFFFF", hi: "#6694DB", lo: "#EA7429" },
-  dark: { base: "#141619", hi: "#3A66AD", lo: "#B8561C" },
+  light: { page: "#FFFFFF", alt: "#EEF2F8", strip: "#EFF0F2", hi: "#6694DB", lo: "#EA7429" },
+  dark: { page: "#141619", alt: "#1E2125", strip: "#22252A", hi: "#3A66AD", lo: "#B8461F" },
 };
+export type HeatSurface = "page" | "alt" | "strip";
 const TEXT = { navy: "#13294B", white: "#FFFFFF" };
 const NEUTRAL_BAND = 4; // within this many points of the 50th, leave the cell unshaded
+const SOFTEN_CURVE = 1.6;
+const SOFTEN_MAX = 0.85;
 
 type Rgb = [number, number, number];
 const hexToRgb = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Rgb;
@@ -52,18 +57,19 @@ const contrast = (a: Rgb, b: Rgb) => {
 const css = (rgb: Rgb) => `rgb(${rgb.map((c) => Math.round(c * 255)).join(" ")})`;
 
 /** Background for a percentile (1-99) on the given theme. */
-export function heatColor(p: number, dark: boolean): Rgb {
+export function heatColor(p: number, dark: boolean, surface: HeatSurface = "page"): Rgb {
   const theme = dark ? THEMES.dark : THEMES.light;
-  const base = toOklab(hexToRgb(theme.base));
+  const base = toOklab(hexToRgb(theme[surface]));
   const end = toOklab(hexToRgb(p >= 50 ? theme.hi : theme.lo));
-  const t = Math.min(1, Math.abs(p - 50) / 49);
+  // Ease in so middling percentiles get a light tint and only the extremes approach the end color.
+  const t = SOFTEN_MAX * Math.min(1, Math.abs(p - 50) / 49) ** SOFTEN_CURVE;
   return fromOklab(base.map((v, i) => v + (end[i] - v) * t) as Rgb);
 }
 
-export function heatStyle(raw: number | null | undefined, dark: boolean): { background: string; color: string } | undefined {
+export function heatStyle(raw: number | null | undefined, dark: boolean, surface: HeatSurface = "page"): { background: string; color: string } | undefined {
   const p = pctShown(raw);
   if (p == null || Math.abs(p - 50) < NEUTRAL_BAND) return undefined;
-  const bg = heatColor(p, dark);
+  const bg = heatColor(p, dark, surface);
   const navy = hexToRgb(TEXT.navy), white = hexToRgb(TEXT.white);
   return { background: css(bg), color: contrast(navy, bg) >= contrast(white, bg) ? TEXT.navy : TEXT.white };
 }
