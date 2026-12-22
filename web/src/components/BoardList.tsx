@@ -27,7 +27,7 @@ export function BoardList({ rows, openId, onOpen }: Props) {
 
   return (
     <>
-    <div className={styles.labels} aria-hidden="true"><span>Player</span><span>Proj PRPG</span></div>
+    <div className={styles.labels} aria-hidden="true"><span>Rank</span><span>Player</span><span>Proj PRPG</span></div>
     <ol ref={listRef} className={styles.list} style={{ height: virtualizer.getTotalSize() }} aria-label="Players ranked by projected PRPG">
       {virtualizer.getVirtualItems().map((v) => {
         const r = rows[v.index];

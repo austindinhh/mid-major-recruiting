@@ -60,9 +60,9 @@ function statColumn(key: PctStat & keyof BoardRow, header: string, digits: numbe
 function useColumns() {
   return useMemo(() => {
     return [
-      col.accessor("rank", { header: "#", sortDescFirst: false, meta: { width: 52, align: "right", sticky: 0 } satisfies Meta,
+      col.accessor("rank", { header: "Rank", sortDescFirst: false, meta: { width: 60, align: "right", sticky: 0 } satisfies Meta,
         cell: (c) => <span className={styles.rank}>{c.getValue()}</span> }),
-      col.accessor("player", { header: "Player", sortDescFirst: false, meta: { width: 196, align: "left", sticky: 52 } satisfies Meta,
+      col.accessor("player", { header: "Player", sortDescFirst: false, meta: { width: 196, align: "left", sticky: 60 } satisfies Meta,
         cell: (c) => <span className={styles.name} title={c.getValue()}>{c.getValue()}</span> }),
       col.accessor("team", { header: "Team", sortDescFirst: false, meta: { width: 180, align: "left" } satisfies Meta,
         cell: (c) => <span title={c.getValue()}>{c.getValue()}</span> }),
