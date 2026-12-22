@@ -10,12 +10,10 @@ interface Props {
   value: [number, number];
   format: (v: number) => string;
   onChange: (value: [number, number]) => void;
-  // Compact form for the filter row: short label, track and values on one line inside a grey track.
-  inline?: string;
 }
 
 // Two native range inputs over one track, so both handles keep keyboard and screen reader support.
-export function RangeSlider({ label, help, min, max, step, value, format, onChange, inline }: Props) {
+export function RangeSlider({ label, help, min, max, step, value, format, onChange }: Props) {
   const [lo, hi] = value;
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
   const inputs = (
@@ -32,16 +30,6 @@ export function RangeSlider({ label, help, min, max, step, value, format, onChan
       />
     </div>
   );
-  if (inline) {
-    return (
-      <fieldset className={styles.inlineRange}>
-        <legend className="visually-hidden">{label}</legend>
-        <span className={styles.inlineLabel} aria-hidden="true">{inline}</span>
-        {inputs}
-        <output className={styles.value}>{format(lo)} to {format(hi)}</output>
-      </fieldset>
-    );
-  }
   return (
     <fieldset className={styles.range}>
       <legend>

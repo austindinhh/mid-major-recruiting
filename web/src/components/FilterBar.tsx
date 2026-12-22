@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { Fragment, useId, useRef, type ReactNode } from "react";
 import type { SeasonEntry } from "../data/types";
 import {
   CLASSES, POSITION_GROUPS, RANGES, activeCount, filterChips,
@@ -27,22 +27,32 @@ interface Props {
   compact: boolean;
 }
 
+// Minutes first: it's the range people change most.
+const RANGE_ORDER: RangeKey[] = ["min", "ht", "usg"];
+const RANGE_BUTTONS: Record<RangeKey, string> = { min: "MPG", ht: "Height", usg: "Usage" };
+
+function rangeValue(key: RangeKey, value: [number, number] | undefined): string {
+  if (!value) return "Any";
+  const { min, max, format } = RANGES[key];
+  const [lo, hi] = value;
+  if (hi === max) return `${format(lo)}+`;
+  if (lo === min) return `Up to ${format(hi)}`;
+  return `${format(lo)} to ${format(hi)}`;
+}
+
 const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery, onApplyView, conferences, midMajors, stacked }: Props & { stacked: boolean }) {
   const confPop = useId();
-  const morePop = useId();
+  const rangePop = useId();
   const viewsPop = useId();
   const set = (patch: (f: Filters) => Partial<Filters>, opts?: { replace?: boolean }) => onFilters((f) => ({ ...f, ...patch(f) }), opts);
-  // Minutes sits in the filter row on desktop; height and usage live in a menu. The phone sheet shows all three.
-  const menuRanges: RangeKey[] = stacked ? ["ht", "min", "usg"] : ["ht", "usg"];
-  const menuCount = menuRanges.filter((k) => filters.ranges[k]).length;
-  const slider = (key: RangeKey, inline?: string) => {
+  const slider = (key: RangeKey) => {
     const def = RANGES[key];
     return (
       <RangeSlider
         key={key} label={def.label} help={def.help} min={def.min} max={def.max} step={def.step} value={filters.ranges[key] ?? [def.min, def.max]}
-        format={def.format} inline={inline}
+        format={def.format}
         onChange={(v) => set((f) => {
           const next = { ...f.ranges };
           if (v[0] === def.min && v[1] === def.max) delete next[key];
@@ -52,7 +62,7 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
       />
     );
   };
-  const ranges = <div className={styles.ranges}>{menuRanges.map((k) => slider(k))}</div>;
+  const ranges = <div className={styles.ranges}>{RANGE_ORDER.map((k) => slider(k))}</div>;
   const conferencePicker = <ConferencePicker available={conferences} midMajors={midMajors} selected={filters.conf} onChange={(change) => set((f) => ({ conf: change(f.conf) }))} />;
 
   // Desktop puts each label inside its control so the filters sit on one line; the phone sheet stacks labels above.
@@ -101,23 +111,27 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
       {stacked ? (
         <>
           {field("Conference", conferencePicker)}
-          {field("Height, minutes and usage", ranges)}
+          {field("Minutes, height and usage", ranges)}
           {field("Saved filters", savedViews)}
         </>
       ) : (
         <>
           <button type="button" className={styles.menuButton} popoverTarget={confPop}>
-            {inline("Conf")}
+            {inline("Conference")}
             <span className={styles.value}>{filters.conf.length ? `${filters.conf.length} selected` : "All"}</span>
             <Chevron />
           </button>
           <div className={styles.pop} id={confPop} popover="auto">{conferencePicker}</div>
-          {slider("min", "MPG")}
-          <button type="button" className={styles.menuButton} popoverTarget={morePop}>
-            <span className={styles.value}>Height & usage{menuCount ? ` (${menuCount})` : ""}</span>
-            <Chevron />
-          </button>
-          <div className={styles.pop} id={morePop} popover="auto">{ranges}</div>
+          {RANGE_ORDER.map((key) => (
+            <Fragment key={key}>
+              <button type="button" className={styles.menuButton} popoverTarget={`${rangePop}-${key}`}>
+                {inline(RANGE_BUTTONS[key])}
+                <span className={styles.value}>{rangeValue(key, filters.ranges[key])}</span>
+                <Chevron />
+              </button>
+              <div className={`${styles.pop} ${styles.rangePop}`} id={`${rangePop}-${key}`} popover="auto">{slider(key)}</div>
+            </Fragment>
+          ))}
           <button type="button" className={styles.menuButton} popoverTarget={viewsPop}>
             <span className={styles.value}>Saved</span>
             <Chevron />

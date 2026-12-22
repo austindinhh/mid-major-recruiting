@@ -30,13 +30,6 @@
 
 .segmented { gap: 2px; padding: 3px; }
 
-/* Minutes slider in the filter row: label, a short track and the range, inside a grey track. */
-.inlineRange {
-  display: inline-flex; align-items: center; gap: var(--s-3); height: 36px; margin: 0; padding: 0 var(--s-3);
-  border: 1px solid transparent; border-radius: 6px; background: var(--strip-bg); font-size: var(--text-sm);
-}
-.inlineRange .rangeTrack { width: 80px; margin-top: 0; }
-.inlineRange .value { min-width: 4rem; }
 .segmented .inlineLabel { padding: 0 var(--s-2) 0 var(--s-2); }
 /* The G F C and Fr So Jr Sr options explain themselves; their group labels go first when the row gets tight. */
 @media (max-width: 1359px) { .optionalLabel { display: none; } }
@@ -67,6 +60,7 @@
 .linkButton { all: unset; cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .linkButton:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+.rangePop { width: 280px; }
 .ranges { display: flex; flex-direction: column; gap: var(--s-4); min-width: 280px; }
 .range { margin: 0; padding: 0; border: 0; }
 .range legend { display: flex; justify-content: space-between; width: 100%; padding: 0; font-size: var(--text-sm); font-weight: 600; }
@@ -146,11 +140,11 @@
 
 /* Windows High Contrast drops background fills, so outline the tracks and mark the selected option. */
 @media (forced-colors: active) {
-  .control, .menuButton, .segmented, .sheetButton, .chip, .sheetDone, .saveButton, .confSearch, .inlineRange { border: 1px solid ButtonText; }
+  .control, .menuButton, .segmented, .sheetButton, .chip, .sheetDone, .saveButton, .confSearch { border: 1px solid ButtonText; }
   .toggle[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
 /* High contrast requested by the OS: give the soft tracks a visible edge. */
 @media (prefers-contrast: more) {
-  .control, .menuButton, .segmented, .sheetButton, .chip, .confSearch, .inlineRange { border-color: var(--ink-muted); }
+  .control, .menuButton, .segmented, .sheetButton, .chip, .confSearch { border-color: var(--ink-muted); }
 }
