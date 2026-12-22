@@ -3,10 +3,12 @@ import {
   createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, useReactTable,
   type ColumnDef, type OnChangeFn, type SortingState,
 } from "@tanstack/react-table";
+import { Link } from "react-router-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { BoardRow, PctStat } from "../data/types";
 import { height, num, ordinal, pctShown, signed } from "../lib/format";
 import { heatStyle } from "../lib/heat";
+import { boardState, playerPath, teamPath } from "../lib/links";
 import { useLargeText, useShading } from "../lib/prefs";
 import { useDarkMode } from "../lib/theme";
 import { MIN_FGA, MIN_MPG } from "../lib/volume";
@@ -31,6 +33,7 @@ interface Meta {
   width: number;
   align?: "left" | "right" | "center";
   sticky?: number;
+  fill?: boolean;
   help?: string;
 }
 
@@ -87,15 +90,17 @@ function statColumn(key: PctStat & keyof BoardRow, header: string, digits: numbe
   });
 }
 
-function useColumns() {
+// Names link to the player and team pages. Rows are the keyboard path (arrow keys, then Enter), so the
+// links stay out of the tab order; mouse and screen-reader users can follow them directly.
+function useColumns(season: number) {
   return useMemo(() => {
     return [
       col.accessor("rank", { header: "Rank", sortDescFirst: false, meta: { width: 60, align: "right", sticky: 0 } satisfies Meta,
         cell: (c) => <span className={styles.rank}>{c.getValue()}</span> }),
       col.accessor("player", { header: "Player", sortDescFirst: false, meta: { width: 196, align: "left", sticky: 60 } satisfies Meta,
-        cell: (c) => <span className={styles.name} title={c.getValue()}>{c.getValue()}</span> }),
-      col.accessor("team", { header: "Team", sortDescFirst: false, meta: { width: 180, align: "left" } satisfies Meta,
-        cell: (c) => <span title={c.getValue()}>{c.getValue()}</span> }),
+        cell: (c) => <Link className={`${styles.link} ${styles.name}`} to={playerPath(c.row.original.id, season)} state={boardState()} tabIndex={-1} title={c.getValue()}>{c.getValue()}</Link> }),
+      col.accessor("team", { header: "Team", sortDescFirst: false, meta: { width: 180, align: "left", fill: true } satisfies Meta,
+        cell: (c) => <Link className={styles.link} to={teamPath(c.getValue(), season)} state={boardState()} tabIndex={-1} title={c.getValue()}>{c.getValue()}</Link> }),
       col.accessor("conf", { header: "Conf", sortDescFirst: false, meta: { width: 48, align: "left" } satisfies Meta }),
       col.accessor((r) => r.exp ?? undefined, { id: "exp", header: "Class", sortUndefined: "last", meta: { width: 48, align: "left" } satisfies Meta,
         sortingFn: (a, b) => CLASS_ORDER.indexOf(a.original.exp ?? "") - CLASS_ORDER.indexOf(b.original.exp ?? ""),
@@ -123,7 +128,7 @@ function useColumns() {
       statColumn("to", COLUMN_HEADERS.to, 1, COLUMN_HELP.to),
       statColumn("ftr", COLUMN_HEADERS.ftr, 1, COLUMN_HELP.ftr),
     ] as ColumnDef<BoardRow, unknown>[];
-  }, []);
+  }, [season]);
 }
 
 const CLASS_ORDER = ["Fr", "So", "Jr", "Sr", "Gr"];
@@ -140,14 +145,14 @@ function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
 
 interface Props {
   rows: BoardRow[];
-  openId: number | null;
+  season: number;
   onOpen: (row: BoardRow) => void;
   sorting: SortingState;
   onSortingChange: OnChangeFn<SortingState>;
 }
 
-export function BoardTable({ rows, openId, onOpen, sorting, onSortingChange }: Props) {
-  const columns = useColumns();
+export function BoardTable({ rows, season, onOpen, sorting, onSortingChange }: Props) {
+  const columns = useColumns(season);
   const table = useReactTable({
     data: rows,
     columns,
@@ -266,9 +271,10 @@ export function BoardTable({ rows, openId, onOpen, sorting, onSortingChange }: P
   return (
     <div className={styles.frame} data-more-right={moreRight || undefined}>
     <div className={styles.scroll} ref={scrollRef} onScroll={onScroll}>
-      <table className={`${styles.table} ${large ? styles.large : ""}`} style={{ width: totalWidth }} aria-rowcount={tableRows.length + 1}>
+      <table className={`${styles.table} ${large ? styles.large : ""}`} style={{ width: "100%", minWidth: totalWidth }} aria-rowcount={tableRows.length + 1}>
         <colgroup>
-          {columns.map((c, i) => <col key={i} style={{ width: px((c.meta as Meta).width ?? 80) }} />)}
+          {/* Team takes any width left over, so the table always fills its frame. */}
+          {columns.map((c, i) => <col key={i} style={{ width: (c.meta as Meta).fill ? undefined : px((c.meta as Meta).width ?? 80) }} />)}
         </colgroup>
         <thead>
           {table.getHeaderGroups().map((hg) => (
@@ -305,16 +311,14 @@ export function BoardTable({ rows, openId, onOpen, sorting, onSortingChange }: P
           {padTop > 0 && <tr aria-hidden="true"><td colSpan={columns.length} style={{ height: padTop, padding: 0, border: 0 }} /></tr>}
           {items.map((v) => {
             const row = tableRows[v.index];
-            const isOpen = row.original.id === openId;
             return (
               <tr
                 key={row.id}
                 data-index={v.index}
                 aria-rowindex={v.index + 2}
-                aria-selected={isOpen || undefined}
                 tabIndex={v.index === active ? 0 : -1}
-                className={`${styles.row} ${v.index % 2 ? styles.alt : ""} ${isOpen ? styles.open : ""}`}
-                onClick={() => { setActive(v.index); onOpen(row.original); }}
+                className={`${styles.row} ${v.index % 2 ? styles.alt : ""}`}
+                onClick={(e) => { setActive(v.index); if (!(e.target as Element).closest("a")) onOpen(row.original); }}
                 onFocus={() => setActive(v.index)}
               >
                 {row.getVisibleCells().map((cell) => {

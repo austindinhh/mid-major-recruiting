@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { useApp } from "../appContext";
 import { BoardList, BoardListSkeleton } from "../components/BoardList";
 import { BoardTable, BoardTableSkeleton, COLUMN_HEADERS, COLUMN_HELP } from "../components/BoardTable";
-import { ActiveFilters, FilterBar } from "../components/FilterBar";
+import { ActiveFilters, FilterBar, ViewMenu } from "../components/FilterBar";
 import { HeatKey } from "../components/HeatKey";
 import { InfoButton } from "../components/InfoButton";
-import { PlayerDrawer } from "../components/PlayerDrawer";
 import { loadBoard } from "../data/load";
 import type { BoardRow } from "../data/types";
 import {
   EMPTY_FILTERS, applyFilters, loosenSuggestion, parseFilters, parseSort, writeFilters,
   type Filters, type SortState,
 } from "../lib/filters";
+import { boardState, playerPath } from "../lib/links";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { MIN_FGA, MIN_MPG } from "../lib/volume";
 import styles from "./BoardPage.module.css";
@@ -44,8 +44,6 @@ export function BoardPage() {
 
   const shown = useMemo(() => (rows ? applyFilters(rows, filters) : null), [rows, filters]);
 
-  const openId = Number(params.get("player")) || null;
-  const openRow = useMemo(() => rows?.find((r) => r.id === openId) ?? null, [rows, openId]);
   const entry = seasons?.seasons.find((s) => s.season === season);
 
   // Filter changes start from the browser's current URL. React Router's functional update only sees
@@ -64,12 +62,9 @@ export function BoardPage() {
     return writeFilters(p, parseFilters(new URLSearchParams(query)), parseSort(new URLSearchParams(query)));
   });
   const clearAll = () => update(() => EMPTY_FILTERS);
-  const setOpen = (id: number | null) =>
-    setParams((p) => {
-      if (id == null) p.delete("player");
-      else p.set("player", String(id));
-      return p;
-    }, { replace: id == null });
+  // The player page's back link returns to these exact filters.
+  const navigate = useNavigate();
+  const openPlayer = (r: BoardRow) => { if (season != null) navigate(playerPath(r.id, season), { state: boardState() }); };
 
   const error = loadError && loadError.season === season && !rows ? loadError.message : null;
   const failure = seasonsError ?? error;
@@ -80,7 +75,7 @@ export function BoardPage() {
       <div className={`${styles.header} board-wide`}>
         <h1>{entry ? `${entry.label} Board` : "Board"}</h1>
         <InfoButton label="the board" popClassName="def-long">
-          <p className="def-p">Every D1 player outside the high-majors with at least {seasons?.min_games ?? 10} games, ranked by projected PRPG at a Big Ten school. Select a player for his summary.</p>
+          <p className="def-p">Every D1 player outside the high-majors with at least {seasons?.min_games ?? 10} games, ranked by projected PRPG at a Big Ten school. Select a player to open his page, or a team to see its roster.</p>
           {entry?.in_progress && <p className="def-p">This season is still being played. Players join the board once they reach {seasons?.min_games ?? 10} games, and their stats update as games are played.</p>}
           {rows?.length !== 0 && <>
           {compact
@@ -93,16 +88,10 @@ export function BoardPage() {
           </dl>
           </>}
         </InfoButton>
-        {rows && shown && (
-          <p className={styles.count} aria-live="polite">
-            {shown.length === rows.length ? `${rows.length.toLocaleString()} players` : `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} players`}
-          </p>
-        )}
-        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /></div>}
       </div>
 
       {seasons && season != null && (
-        <div className={styles.filters}>
+        <div className={`${styles.filters} board-wide`}>
           <FilterBar
             seasons={seasons.seasons} season={season} onSeason={setSeason}
             filters={filters} onFilters={(change, opts) => update(change, undefined, opts?.replace)}
@@ -110,9 +99,19 @@ export function BoardPage() {
             onApplyView={applyView} currentQuery={writeFilters(new URLSearchParams(), filters, sort).toString()}
             conferences={conferences} midMajors={midMajors} compact={compact}
           />
-          <ActiveFilters filters={filters} onFilters={(change) => update(change)} onClear={clearAll} />
         </div>
       )}
+
+      {/* Sits on the table's top rule: result count and active filters on the left, the shading key on the right. */}
+      <div className={styles.tableBar}>
+        {rows && shown && (
+          <p className={styles.count} aria-live="polite">
+            {shown.length === rows.length ? `${rows.length.toLocaleString()} players` : `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} players`}
+          </p>
+        )}
+        <ActiveFilters filters={filters} onFilters={(change) => update(change)} onClear={clearAll} />
+        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /><ViewMenu /></div>}
+      </div>
 
       {failure && (
         <div className={styles.error} role="alert">
@@ -141,12 +140,8 @@ export function BoardPage() {
         </div>
       )}
       {shown && shown.length > 0 && season != null && (compact
-        ? <BoardList rows={shown} openId={openId} onOpen={(r) => setOpen(r.id)} />
-        : <BoardTable rows={shown} openId={openId} onOpen={(r) => setOpen(r.id)} sorting={[{ id: sort.id, desc: sort.desc }]} onSortingChange={onSortingChange} />)}
-
-      {season != null && (
-        <PlayerDrawer row={openRow} season={season} boardSize={rows?.length ?? 0} onClose={() => setOpen(null)} />
-      )}
+        ? <BoardList rows={shown} season={season} />
+        : <BoardTable rows={shown} season={season} onOpen={openPlayer} sorting={[{ id: sort.id, desc: sort.desc }]} onSortingChange={onSortingChange} />)}
     </>
   );
 }

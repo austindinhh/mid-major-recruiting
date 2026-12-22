@@ -27,7 +27,6 @@
   --strip-bg: #EFF0F2;
   --strip-divider: #FFFFFF;
   --row-alt: #EEF2F8;
-  --row-open: #EEF0F3;
   --projection-plate: var(--illinois-orange);
   --on-projection: var(--illinois-navy);
 
@@ -92,7 +91,6 @@
   --on-team-plate: #13294B;
   --on-team-plate-muted: #4A5566;
   --row-alt: #1E2125;
-  --row-open: #2A2E34;
   --ink: #E8EAED;
   --ink-muted: #A6ABB3;
   --rule: #7890B8;

@@ -38,10 +38,13 @@
 .toggle[aria-pressed="true"] { background: var(--control); color: var(--on-control); }
 .toggle:focus-visible { outline-offset: 1px; }
 
+.viewOptions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+
 /* Dropdown panels open under the button that invoked them. */
 .pop { margin: 0; padding: var(--s-3); border: 1px solid color-mix(in oklab, var(--line), var(--ink) 30%); border-radius: 6px; background: var(--bg); color: var(--ink); max-height: min(70vh, 520px); overflow: auto; }
 @supports (position-area: bottom) {
   .pop { inset: auto; margin-top: var(--s-1); position-area: bottom span-right; position-try-fallbacks: flip-inline; }
+  .popEnd { position-area: bottom span-left; }
 }
 
 .confPicker { display: flex; flex-direction: column; gap: var(--s-3); min-width: 260px; }
@@ -93,7 +96,7 @@
 .viewItem:hover { background: var(--plate-grey); }
 .viewItem:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); list-style: none; margin: var(--s-3) 0 0; padding: 0; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
 .chip {
   display: inline-flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-2) 0 var(--s-3);
   font: inherit; font-size: var(--text-sm); color: var(--ink); background: var(--strip-bg); border: 0; border-radius: 4px; cursor: pointer;

@@ -4,9 +4,11 @@ import {
   CLASSES, POSITION_GROUPS, RANGES, activeCount, filterChips,
   type Filters, type PositionGroup, type RangeKey,
 } from "../lib/filters";
+import { setLargeText, setShading, useLargeText, useShading } from "../lib/prefs";
 import { ConferencePicker } from "./ConferencePicker";
 import { RangeSlider } from "./RangeSlider";
 import { SavedViews } from "./SavedViews";
+import { Switch } from "./Switch";
 import styles from "./FilterBar.module.css";
 
 interface Props {
@@ -125,6 +127,27 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
         </>
       )}
     </div>
+  );
+}
+
+// Display options for the board table, kept per browser.
+export function ViewMenu() {
+  const id = useId();
+  const shading = useShading();
+  const large = useLargeText();
+  return (
+    <>
+      <button type="button" className={styles.menuButton} popoverTarget={id}>
+        <span className={styles.value}>View</span>
+        <Chevron />
+      </button>
+      <div className={`${styles.pop} ${styles.popEnd}`} id={id} popover="auto">
+        <div className={styles.viewOptions}>
+          <Switch label="Percentile shading" checked={shading} onChange={setShading} />
+          <Switch label="Larger text" checked={large} onChange={setLargeText} />
+        </div>
+      </div>
+    </>
   );
 }
 
