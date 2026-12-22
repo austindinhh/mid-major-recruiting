@@ -21,4 +21,3 @@ function createPref(key: string, fallback: boolean) {
 }
 
 export const [useShading, setShading] = createPref("board-shading", true);
-export const [useLargeText, setLargeText] = createPref("board-large-text", false);

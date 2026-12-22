@@ -24,9 +24,6 @@
   height: 36px; background: var(--plate-grey);
   font-weight: 600; color: var(--ink-muted); font-size: var(--text-xs);
 }
-.large { font-size: var(--text-md); }
-.large th, .large td { height: 46px; }
-.large thead th { height: 40px; font-size: var(--text-sm); }
 .left { text-align: left; }
 .right { text-align: right; }
 .center { text-align: center; }
@@ -69,7 +66,6 @@ th[aria-sort] .sort { color: var(--ink); }
 .stat small.bottom { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 .proj { font-family: var(--font-plate); font-weight: 700; font-size: var(--text-lg); }
-.change { color: var(--ink-muted); }
 
 .skelHead { position: sticky; top: 0; height: 36px; background: var(--plate-grey); }
 .skelRow { display: flex; align-items: center; gap: var(--s-5); height: 40px; padding: 0 var(--s-2); border-bottom: 1px solid var(--line); }

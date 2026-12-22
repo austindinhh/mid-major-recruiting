@@ -4,7 +4,7 @@ import {
   CLASSES, POSITION_GROUPS, RANGES, activeCount, filterChips,
   type Filters, type PositionGroup, type RangeKey,
 } from "../lib/filters";
-import { setLargeText, setShading, useLargeText, useShading } from "../lib/prefs";
+import { setShading, useShading } from "../lib/prefs";
 import { ConferencePicker } from "./ConferencePicker";
 import { RangeSlider } from "./RangeSlider";
 import { SavedViews } from "./SavedViews";
@@ -25,6 +25,9 @@ interface Props {
   conferences: string[];
   midMajors: string[];
   compact: boolean;
+  // Basic shows the core filters and columns; Advanced adds the range filters and rate stats. Kept in the URL.
+  advanced: boolean;
+  onAdvanced: (advanced: boolean) => void;
 }
 
 // Minutes first: it's the range people change most.
@@ -42,7 +45,7 @@ function rangeValue(key: RangeKey, value: [number, number] | undefined): string 
 
 const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery, onApplyView, conferences, midMajors, stacked }: Props & { stacked: boolean }) {
+function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery, onApplyView, conferences, midMajors, advanced, onAdvanced, stacked }: Props & { stacked: boolean }) {
   const confPop = useId();
   const rangePop = useId();
   const viewsPop = useId();
@@ -76,6 +79,12 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
 
   return (
     <div className={stacked ? styles.stacked : styles.row}>
+      {!stacked && (
+        <div className={styles.segmented} role="group" aria-label="Detail level">
+          <button type="button" className={styles.toggle} aria-pressed={!advanced} onClick={() => onAdvanced(false)}>Basic</button>
+          <button type="button" className={styles.toggle} aria-pressed={advanced} onClick={() => onAdvanced(true)}>Advanced</button>
+        </div>
+      )}
       {field("Season", (
         <label className={styles.control}>
           {stacked ? <span className="visually-hidden">Season</span> : inline("Season")}
@@ -122,7 +131,7 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
             <Chevron />
           </button>
           <div className={styles.pop} id={confPop} popover="auto">{conferencePicker}</div>
-          {RANGE_ORDER.map((key) => (
+          {RANGE_ORDER.filter((key) => advanced || filters.ranges[key]).map((key) => (
             <Fragment key={key}>
               <button type="button" className={styles.menuButton} popoverTarget={`${rangePop}-${key}`}>
                 {inline(RANGE_BUTTONS[key])}
@@ -143,35 +152,9 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
   );
 }
 
-// Basic shows the projection columns; Advanced adds the rate stats. Kept in the URL so shared links match.
-export function ColumnMode({ advanced, onChange }: { advanced: boolean; onChange: (advanced: boolean) => void }) {
-  return (
-    <div className={styles.segmented} role="group" aria-label="Columns">
-      <button type="button" className={styles.toggle} aria-pressed={!advanced} onClick={() => onChange(false)}>Basic</button>
-      <button type="button" className={styles.toggle} aria-pressed={advanced} onClick={() => onChange(true)}>Advanced</button>
-    </div>
-  );
-}
-
-// Display options for the board table, kept per browser.
-export function ViewMenu() {
-  const id = useId();
-  const shading = useShading();
-  const large = useLargeText();
-  return (
-    <>
-      <button type="button" className={styles.menuButton} popoverTarget={id}>
-        <span className={styles.value}>View</span>
-        <Chevron />
-      </button>
-      <div className={`${styles.pop} ${styles.popEnd}`} id={id} popover="auto">
-        <div className={styles.viewOptions}>
-          <Switch label="Percentile shading" checked={shading} onChange={setShading} />
-          <Switch label="Larger text" checked={large} onChange={setLargeText} />
-        </div>
-      </div>
-    </>
-  );
+// Board-wide shading on/off, kept per browser. Sits beside the shading key.
+export function ShadingSwitch() {
+  return <Switch label="Shading" checked={useShading()} onChange={setShading} />;
 }
 
 function Chevron() {

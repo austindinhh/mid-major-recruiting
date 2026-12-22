@@ -41,13 +41,11 @@
 .toggle[aria-pressed="true"] { background: var(--control); color: var(--on-control); }
 .toggle:focus-visible { outline-offset: 1px; }
 
-.viewOptions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); }
 
 /* Dropdown panels open under the button that invoked them. */
 .pop { margin: 0; padding: var(--s-3); border: 1px solid color-mix(in oklab, var(--line), var(--ink) 30%); border-radius: 6px; background: var(--bg); color: var(--ink); max-height: min(70vh, 520px); overflow: auto; }
 @supports (position-area: bottom) {
   .pop { inset: auto; margin-top: var(--s-1); position-area: bottom span-right; position-try-fallbacks: flip-inline; }
-  .popEnd { position-area: bottom span-left; }
 }
 
 .confPicker { display: flex; flex-direction: column; gap: var(--s-3); min-width: 260px; }

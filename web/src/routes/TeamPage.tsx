@@ -121,8 +121,8 @@ export function TeamPage() {
                 <tr>
                   <th scope="col">Player</th>
                   <th scope="col">Board rank</th>
-                  <th scope="col">Proj PRPG</th>
-                  <th scope="col">PRPG</th>
+                  <th scope="col">Big Ten proj.</th>
+                  <th scope="col">This season</th>
                   <th scope="col">Def PRPG</th>
                   <th scope="col" className={styles.left}>Pos</th>
                   <th scope="col" className={styles.left}>Class</th>

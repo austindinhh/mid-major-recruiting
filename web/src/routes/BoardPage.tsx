@@ -3,8 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { useApp } from "../appContext";
 import { BoardList, BoardListSkeleton } from "../components/BoardList";
-import { ADVANCED_COLUMNS, BoardTable, BoardTableSkeleton, COLUMN_HEADERS, COLUMN_HELP } from "../components/BoardTable";
-import { ActiveFilters, ColumnMode, FilterBar, ViewMenu } from "../components/FilterBar";
+import { ADVANCED_COLUMNS, BASIC_COLUMNS, BoardTable, BoardTableSkeleton, COLUMN_HEADERS, COLUMN_HELP } from "../components/BoardTable";
+import { ActiveFilters, FilterBar, ShadingSwitch } from "../components/FilterBar";
 import { HeatKey } from "../components/HeatKey";
 import { InfoButton } from "../components/InfoButton";
 import { loadBoard } from "../data/load";
@@ -63,7 +63,10 @@ export function BoardPage() {
   });
   const clearAll = () => update(() => EMPTY_FILTERS);
   const advanced = params.get("cols") === "advanced";
-  // Leaving Advanced while sorted by one of its columns falls back to the default sort.
+  // Old links can sort by a column that's hidden or gone; those fall back to the default sort.
+  const sortShown = BASIC_COLUMNS.has(sort.id) || (advanced && ADVANCED_COLUMNS.has(sort.id));
+  // Leaving Advanced while sorted by one of its columns falls back to the default sort. Range filters stay
+  // applied and keep their buttons, so nothing filters the board out of sight.
   const setAdvanced = (next: boolean) => setParams((p) => {
     if (next) p.set("cols", "advanced");
     else {
@@ -108,6 +111,7 @@ export function BoardPage() {
             resultLabel={`${(shown?.length ?? 0).toLocaleString()} ${shown?.length === 1 ? "player" : "players"}`}
             onApplyView={applyView} currentQuery={writeFilters(new URLSearchParams(), filters, sort).toString()}
             conferences={conferences} midMajors={midMajors} compact={compact}
+            advanced={advanced} onAdvanced={setAdvanced}
           />
         </div>
       )}
@@ -120,7 +124,7 @@ export function BoardPage() {
           </p>
         )}
         <ActiveFilters filters={filters} onFilters={(change) => update(change)} onClear={clearAll} />
-        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /><ColumnMode advanced={advanced} onChange={setAdvanced} /><ViewMenu /></div>}
+        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /><ShadingSwitch /></div>}
       </div>
 
       {failure && (
@@ -151,7 +155,7 @@ export function BoardPage() {
       )}
       {shown && shown.length > 0 && season != null && (compact
         ? <BoardList rows={shown} season={season} />
-        : <BoardTable rows={shown} season={season} advanced={advanced} onOpen={openPlayer} sorting={[!advanced && ADVANCED_COLUMNS.has(sort.id) ? { id: DEFAULT_SORT.id, desc: DEFAULT_SORT.desc } : { id: sort.id, desc: sort.desc }]} onSortingChange={onSortingChange} />)}
+        : <BoardTable rows={shown} season={season} advanced={advanced} onOpen={openPlayer} sorting={[sortShown ? { id: sort.id, desc: sort.desc } : { id: DEFAULT_SORT.id, desc: DEFAULT_SORT.desc }]} onSortingChange={onSortingChange} />)}
     </>
   );
 }
