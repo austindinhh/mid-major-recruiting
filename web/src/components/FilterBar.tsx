@@ -33,35 +33,33 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
   const confPop = useId();
   const morePop = useId();
   const viewsPop = useId();
-  const rangeCount = Object.keys(filters.ranges).length;
   const set = (patch: (f: Filters) => Partial<Filters>, opts?: { replace?: boolean }) => onFilters((f) => ({ ...f, ...patch(f) }), opts);
-
-  const ranges = (
-    <div className={styles.ranges}>
-      {(Object.keys(RANGES) as RangeKey[]).map((key) => {
-        const def = RANGES[key];
-        const value = filters.ranges[key] ?? [def.min, def.max];
-        return (
-          <RangeSlider
-            key={key} label={def.label} help={def.help} min={def.min} max={def.max} step={def.step} value={value} format={def.format}
-            onChange={(v) => set((f) => {
-              const next = { ...f.ranges };
-              if (v[0] === def.min && v[1] === def.max) delete next[key];
-              else next[key] = v;
-              return { ranges: next };
-            }, { replace: true })}
-          />
-        );
-      })}
-    </div>
-  );
+  // Minutes sits in the filter row on desktop; height and usage live in a menu. The phone sheet shows all three.
+  const menuRanges: RangeKey[] = stacked ? ["ht", "min", "usg"] : ["ht", "usg"];
+  const menuCount = menuRanges.filter((k) => filters.ranges[k]).length;
+  const slider = (key: RangeKey, inline?: string) => {
+    const def = RANGES[key];
+    return (
+      <RangeSlider
+        key={key} label={def.label} help={def.help} min={def.min} max={def.max} step={def.step} value={filters.ranges[key] ?? [def.min, def.max]}
+        format={def.format} inline={inline}
+        onChange={(v) => set((f) => {
+          const next = { ...f.ranges };
+          if (v[0] === def.min && v[1] === def.max) delete next[key];
+          else next[key] = v;
+          return { ranges: next };
+        }, { replace: true })}
+      />
+    );
+  };
+  const ranges = <div className={styles.ranges}>{menuRanges.map((k) => slider(k))}</div>;
   const conferencePicker = <ConferencePicker available={conferences} midMajors={midMajors} selected={filters.conf} onChange={(change) => set((f) => ({ conf: change(f.conf) }))} />;
 
   // Desktop puts each label inside its control so the filters sit on one line; the phone sheet stacks labels above.
   const field = (label: string, control: ReactNode) => stacked
     ? <div className={styles.field}><span className={styles.label}>{label}</span>{control}</div>
     : control;
-  const inline = (label: string) => stacked ? null : <span className={styles.inlineLabel}>{label}</span>;
+  const inline = (label: string, className = "") => stacked ? null : <span className={`${styles.inlineLabel} ${className}`}>{label}</span>;
   const savedViews = (
     <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />
   );
@@ -80,7 +78,7 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
 
       {field("Position", (
         <div className={styles.segmented} role="group" aria-label="Position">
-          {inline("Position")}
+          {inline("Position", styles.optionalLabel)}
           {(Object.keys(POSITION_GROUPS) as PositionGroup[]).map((p) => (
             <button
               key={p} type="button" className={styles.toggle} aria-pressed={filters.pos.includes(p)}
@@ -93,7 +91,7 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
 
       {field("Class", (
         <div className={styles.segmented} role="group" aria-label="Class">
-          {inline("Class")}
+          {inline("Class", styles.optionalLabel)}
           {CLASSES.map((c) => (
             <button key={c} type="button" className={styles.toggle} aria-pressed={filters.cls.includes(c)} onClick={() => set((f) => ({ cls: toggleIn(f.cls, c) }))}>{c}</button>
           ))}
@@ -109,23 +107,34 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
       ) : (
         <>
           <button type="button" className={styles.menuButton} popoverTarget={confPop}>
-            {inline("Conference")}
+            {inline("Conf")}
             <span className={styles.value}>{filters.conf.length ? `${filters.conf.length} selected` : "All"}</span>
             <Chevron />
           </button>
           <div className={styles.pop} id={confPop} popover="auto">{conferencePicker}</div>
+          {slider("min", "MPG")}
           <button type="button" className={styles.menuButton} popoverTarget={morePop}>
-            <span className={styles.value}>More filters{rangeCount ? ` (${rangeCount})` : ""}</span>
+            <span className={styles.value}>Height & usage{menuCount ? ` (${menuCount})` : ""}</span>
             <Chevron />
           </button>
           <div className={styles.pop} id={morePop} popover="auto">{ranges}</div>
           <button type="button" className={styles.menuButton} popoverTarget={viewsPop}>
-            <span className={styles.value}>Saved filters</span>
+            <span className={styles.value}>Saved</span>
             <Chevron />
           </button>
           <div className={styles.pop} id={viewsPop} popover="auto">{savedViews}</div>
         </>
       )}
+    </div>
+  );
+}
+
+// Basic shows the projection columns; Advanced adds the rate stats. Kept in the URL so shared links match.
+export function ColumnMode({ advanced, onChange }: { advanced: boolean; onChange: (advanced: boolean) => void }) {
+  return (
+    <div className={styles.segmented} role="group" aria-label="Columns">
+      <button type="button" className={styles.toggle} aria-pressed={!advanced} onClick={() => onChange(false)}>Basic</button>
+      <button type="button" className={styles.toggle} aria-pressed={advanced} onClick={() => onChange(true)}>Advanced</button>
     </div>
   );
 }

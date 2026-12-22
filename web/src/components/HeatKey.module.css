@@ -2,3 +2,5 @@
 .title { font-weight: 600; margin-right: var(--s-1); }
 .bar { width: 140px; height: 10px; border: 1px solid var(--line); }
 @media (forced-colors: active) { .bar { forced-color-adjust: none; } }
+/* The figure's aria-label carries the title, so the visible one can go when the table bar is tight. */
+@media (max-width: 1199px) { .title { display: none; } }

@@ -3,14 +3,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { useApp } from "../appContext";
 import { BoardList, BoardListSkeleton } from "../components/BoardList";
-import { BoardTable, BoardTableSkeleton, COLUMN_HEADERS, COLUMN_HELP } from "../components/BoardTable";
-import { ActiveFilters, FilterBar, ViewMenu } from "../components/FilterBar";
+import { ADVANCED_COLUMNS, BoardTable, BoardTableSkeleton, COLUMN_HEADERS, COLUMN_HELP } from "../components/BoardTable";
+import { ActiveFilters, ColumnMode, FilterBar, ViewMenu } from "../components/FilterBar";
 import { HeatKey } from "../components/HeatKey";
 import { InfoButton } from "../components/InfoButton";
 import { loadBoard } from "../data/load";
 import type { BoardRow } from "../data/types";
 import {
-  EMPTY_FILTERS, applyFilters, loosenSuggestion, parseFilters, parseSort, writeFilters,
+  DEFAULT_SORT, EMPTY_FILTERS, applyFilters, loosenSuggestion, parseFilters, parseSort, writeFilters,
   type Filters, type SortState,
 } from "../lib/filters";
 import { boardState, playerPath } from "../lib/links";
@@ -62,6 +62,16 @@ export function BoardPage() {
     return writeFilters(p, parseFilters(new URLSearchParams(query)), parseSort(new URLSearchParams(query)));
   });
   const clearAll = () => update(() => EMPTY_FILTERS);
+  const advanced = params.get("cols") === "advanced";
+  // Leaving Advanced while sorted by one of its columns falls back to the default sort.
+  const setAdvanced = (next: boolean) => setParams((p) => {
+    if (next) p.set("cols", "advanced");
+    else {
+      p.delete("cols");
+      if (ADVANCED_COLUMNS.has(p.get("sort") ?? "")) { p.delete("sort"); p.delete("dir"); }
+    }
+    return p;
+  }, { replace: true });
   // The player page's back link returns to these exact filters.
   const navigate = useNavigate();
   const openPlayer = (r: BoardRow) => { if (season != null) navigate(playerPath(r.id, season), { state: boardState() }); };
@@ -110,7 +120,7 @@ export function BoardPage() {
           </p>
         )}
         <ActiveFilters filters={filters} onFilters={(change) => update(change)} onClear={clearAll} />
-        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /><ViewMenu /></div>}
+        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /><ColumnMode advanced={advanced} onChange={setAdvanced} /><ViewMenu /></div>}
       </div>
 
       {failure && (
@@ -141,7 +151,7 @@ export function BoardPage() {
       )}
       {shown && shown.length > 0 && season != null && (compact
         ? <BoardList rows={shown} season={season} />
-        : <BoardTable rows={shown} season={season} onOpen={openPlayer} sorting={[{ id: sort.id, desc: sort.desc }]} onSortingChange={onSortingChange} />)}
+        : <BoardTable rows={shown} season={season} advanced={advanced} onOpen={openPlayer} sorting={[!advanced && ADVANCED_COLUMNS.has(sort.id) ? { id: DEFAULT_SORT.id, desc: DEFAULT_SORT.desc } : { id: sort.id, desc: sort.desc }]} onSortingChange={onSortingChange} />)}
     </>
   );
 }

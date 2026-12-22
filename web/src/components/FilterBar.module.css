@@ -29,7 +29,17 @@
 .menuButton:has(+ .pop:popover-open) { background: var(--hover); border-color: var(--ink-muted); }
 
 .segmented { gap: 2px; padding: 3px; }
+
+/* Minutes slider in the filter row: label, a short track and the range, inside a grey track. */
+.inlineRange {
+  display: inline-flex; align-items: center; gap: var(--s-3); height: 36px; margin: 0; padding: 0 var(--s-3);
+  border: 1px solid transparent; border-radius: 6px; background: var(--strip-bg); font-size: var(--text-sm);
+}
+.inlineRange .rangeTrack { width: 80px; margin-top: 0; }
+.inlineRange .value { min-width: 4rem; }
 .segmented .inlineLabel { padding: 0 var(--s-2) 0 var(--s-2); }
+/* The G F C and Fr So Jr Sr options explain themselves; their group labels go first when the row gets tight. */
+@media (max-width: 1359px) { .optionalLabel { display: none; } }
 .toggle {
   height: 28px; min-width: 36px; padding: 0 var(--s-2); border: 0; border-radius: 4px; background: none; cursor: pointer;
   font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--ink);
@@ -136,11 +146,11 @@
 
 /* Windows High Contrast drops background fills, so outline the tracks and mark the selected option. */
 @media (forced-colors: active) {
-  .control, .menuButton, .segmented, .sheetButton, .chip, .sheetDone, .saveButton, .confSearch { border: 1px solid ButtonText; }
+  .control, .menuButton, .segmented, .sheetButton, .chip, .sheetDone, .saveButton, .confSearch, .inlineRange { border: 1px solid ButtonText; }
   .toggle[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
 /* High contrast requested by the OS: give the soft tracks a visible edge. */
 @media (prefers-contrast: more) {
-  .control, .menuButton, .segmented, .sheetButton, .chip, .confSearch { border-color: var(--ink-muted); }
+  .control, .menuButton, .segmented, .sheetButton, .chip, .confSearch, .inlineRange { border-color: var(--ink-muted); }
 }

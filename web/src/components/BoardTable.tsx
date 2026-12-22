@@ -18,6 +18,9 @@ import styles from "./Board.module.css";
 const ROW_HEIGHT = 40;
 const LARGE_ROW_HEIGHT = 46;
 const LARGE_SCALE = 1.15;
+const MAX_STRETCH = 1.35;
+// Width left over after the even stretch goes to the name columns, so Basic mode doesn't spread into wide gaps.
+const FLEX_COLUMNS = new Set(["player", "team"]);
 const col = createColumnHelper<BoardRow>();
 
 const QUALIFIES: Partial<Record<PctStat, (r: BoardRow) => boolean>> = {
@@ -33,7 +36,6 @@ interface Meta {
   width: number;
   align?: "left" | "right" | "center";
   sticky?: number;
-  fill?: boolean;
   help?: string;
 }
 
@@ -99,7 +101,7 @@ function useColumns(season: number) {
         cell: (c) => <span className={styles.rank}>{c.getValue()}</span> }),
       col.accessor("player", { header: "Player", sortDescFirst: false, meta: { width: 196, align: "left", sticky: 60 } satisfies Meta,
         cell: (c) => <Link className={`${styles.link} ${styles.name}`} to={playerPath(c.row.original.id, season)} state={boardState()} tabIndex={-1} title={c.getValue()}>{c.getValue()}</Link> }),
-      col.accessor("team", { header: "Team", sortDescFirst: false, meta: { width: 180, align: "left", fill: true } satisfies Meta,
+      col.accessor("team", { header: "Team", sortDescFirst: false, meta: { width: 180, align: "left" } satisfies Meta,
         cell: (c) => <Link className={styles.link} to={teamPath(c.getValue(), season)} state={boardState()} tabIndex={-1} title={c.getValue()}>{c.getValue()}</Link> }),
       col.accessor("conf", { header: "Conf", sortDescFirst: false, meta: { width: 48, align: "left" } satisfies Meta }),
       col.accessor((r) => r.exp ?? undefined, { id: "exp", header: "Class", sortUndefined: "last", meta: { width: 48, align: "left" } satisfies Meta,
@@ -131,7 +133,9 @@ function useColumns(season: number) {
   }, [season]);
 }
 
+const columnId = (c: ColumnDef<BoardRow, unknown>) => c.id ?? (c as { accessorKey?: string }).accessorKey ?? "";
 const CLASS_ORDER = ["Fr", "So", "Jr", "Sr", "Gr"];
+export const ADVANCED_COLUMNS = new Set<string>(["dporpag", "usg", "ortg", "ts", "ast", "to", "ftr"]);
 const SHADED = new Set<string>(["porpag", "dporpag", "usg", "ortg", "ts", "ast", "to", "ftr"]);
 
 function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
@@ -146,13 +150,15 @@ function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
 interface Props {
   rows: BoardRow[];
   season: number;
+  advanced: boolean;
   onOpen: (row: BoardRow) => void;
   sorting: SortingState;
   onSortingChange: OnChangeFn<SortingState>;
 }
 
-export function BoardTable({ rows, season, onOpen, sorting, onSortingChange }: Props) {
-  const columns = useColumns(season);
+export function BoardTable({ rows, season, advanced, onOpen, sorting, onSortingChange }: Props) {
+  const allColumns = useColumns(season);
+  const columns = useMemo(() => (advanced ? allColumns : allColumns.filter((c) => !ADVANCED_COLUMNS.has(columnId(c)))), [allColumns, advanced]);
   const table = useReactTable({
     data: rows,
     columns,
@@ -167,7 +173,17 @@ export function BoardTable({ rows, season, onOpen, sorting, onSortingChange }: P
   const shading = useShading();
   const large = useLargeText();
   const rowHeight = large ? LARGE_ROW_HEIGHT : ROW_HEIGHT;
-  const px = (w: number) => (large ? Math.round(w * LARGE_SCALE) : w);
+  // Columns stretch together to fill the frame (up to a limit), so Basic mode has no empty band on the right.
+  const [frameWidth, setFrameWidth] = useState(0);
+  const baseWidth = columns.reduce((sum, c) => sum + ((c.meta as Meta).width ?? 80), 0) * (large ? LARGE_SCALE : 1);
+  const stretch = frameWidth ? Math.min(MAX_STRETCH, Math.max(1, frameWidth / baseWidth)) : 1;
+  const px = (w: number) => Math.floor(w * (large ? LARGE_SCALE : 1) * stretch);
+  const leftover = frameWidth ? Math.max(0, frameWidth - 2 - baseWidth * stretch) : 0;
+  const flexBase = columns.reduce((sum, c) => sum + (FLEX_COLUMNS.has(columnId(c)) ? (c.meta as Meta).width ?? 80 : 0), 0);
+  const colWidth = (c: ColumnDef<BoardRow, unknown>) => {
+    const w = (c.meta as Meta).width ?? 80;
+    return px(w) + (flexBase && FLEX_COLUMNS.has(columnId(c)) ? Math.floor(leftover * w / flexBase) : 0);
+  };
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -245,6 +261,7 @@ export function BoardTable({ rows, season, onOpen, sorting, onSortingChange }: P
     const el = scrollRef.current;
     if (!el) return;
     setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    setFrameWidth(el.clientWidth);
     el.parentElement?.style.setProperty("--scrollbar", `${el.offsetWidth - el.clientWidth}px`);
   };
   // Focusing an off-screen header scrolls the table; keep that header's tooltip and move it along.
@@ -261,20 +278,19 @@ export function BoardTable({ rows, season, onOpen, sorting, onSortingChange }: P
     const observer = new ResizeObserver(checkOverflow);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [large]);
+  }, [large, advanced]);
 
   const items = virtualizer.getVirtualItems();
   const padTop = items.length ? items[0].start : 0;
   const padBottom = items.length ? virtualizer.getTotalSize() - items[items.length - 1].end : 0;
-  const totalWidth = columns.reduce((sum, c) => sum + px((c.meta as Meta).width ?? 80), 0);
+  const totalWidth = columns.reduce((sum, c) => sum + colWidth(c), 0);
 
   return (
     <div className={styles.frame} data-more-right={moreRight || undefined}>
     <div className={styles.scroll} ref={scrollRef} onScroll={onScroll}>
-      <table className={`${styles.table} ${large ? styles.large : ""}`} style={{ width: "100%", minWidth: totalWidth }} aria-rowcount={tableRows.length + 1}>
+      <table className={`${styles.table} ${large ? styles.large : ""}`} style={{ width: totalWidth }} aria-rowcount={tableRows.length + 1}>
         <colgroup>
-          {/* Team takes any width left over, so the table always fills its frame. */}
-          {columns.map((c, i) => <col key={i} style={{ width: (c.meta as Meta).fill ? undefined : px((c.meta as Meta).width ?? 80) }} />)}
+          {columns.map((c, i) => <col key={i} style={{ width: colWidth(c) }} />)}
         </colgroup>
         <thead>
           {table.getHeaderGroups().map((hg) => (
