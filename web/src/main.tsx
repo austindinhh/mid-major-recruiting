@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { App } from "./App";
 import { BoardPage } from "./routes/BoardPage";
 import { PlayerPage } from "./routes/PlayerPage";
+import { TeamPage } from "./routes/TeamPage";
 import { MethodologyPage } from "./routes/MethodologyPage";
 import { NotFoundPage } from "./routes/NotFoundPage";
 import "./fonts";
@@ -17,6 +18,7 @@ createRoot(document.getElementById("root")!).render(
         <Route element={<App />}>
           <Route index element={<BoardPage />} />
           <Route path="player/:id" element={<PlayerPage />} />
+          <Route path="team/:slug" element={<TeamPage />} />
           <Route path="methodology" element={<MethodologyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

@@ -5,6 +5,7 @@ Writes the precomputed JSON the static site reads, into web/public/data/:
   {season}/board.json               one row per eligible player, board columns + percentiles
   {season}/players/{id}.json        career, shot zones, drivers, comps, projected box stats
   {season}/zone_averages.json       D1 make rate and shot share by zone and position
+  {season}/teams/{slug}.json        team ratings with D1 ranks, and the roster with board projections
   methodology.json                  counts, validation scores and feature list for the Methodology page
 
 Run: python scripts/export_site_data.py [--seasons 2025 2026]
@@ -19,6 +20,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date
@@ -29,7 +31,7 @@ import pandas as pd
 from src.config import (
     APP_CONFIG_PATH, BOARD_EXPORT_COLS, EXPORT_WORKERS, COMP_FEATURES, METHODOLOGY_COMP_EXAMPLE, COMP_WEIGHTS, CV_N_FOLDS, DATA_DIR, HIGH_MAJOR_CONFERENCES,
     HIST_PREDS_PATH, MODEL_SCORES_PATH, LOWER_IS_BETTER, MID_MAJOR_CONFERENCES, MIN_GAMES,
-    PERCENTILE_COLS, PLAYER_SEASONS_DIR, PLAYER_STAT_COLS, SITE_DATA_DIR, TRAINING_PAIRS_PATH,
+    PERCENTILE_COLS, PLAYER_SEASONS_DIR, PLAYER_STAT_COLS, SITE_DATA_DIR, TEAMS_DIR, TRAINING_PAIRS_PATH,
 )
 from src.model.scouting import (
     FEATURE_LABELS, SHOT_ZONES, comp_pool, conf_tier, contributions, find_comps, find_comps_batch,
@@ -41,6 +43,41 @@ from src.model.train import load_fold_models, load_lgbm
 
 BOX_STATS = ["ppg", "rpg", "apg", "spg", "bpg"]
 CAREER_COLS = ["year", "team", "conf", "g", "mpg", "ppg", "porpag", "dporpag", "usg", "ts", "ast"]
+ROSTER_COLS = ["id", "player", "pos", "exp", "inches", "g", "mpg", "min", "ppg", "porpag", "dporpag", "usg", "ortg", "ts"]
+# Team ratings and the direction that ranks first: higher is better except adjusted defense.
+TEAM_RATINGS = {"barthag": False, "adj_o": False, "adj_d": True, "adj_t": False, "wab": False}
+
+
+def team_slug(team: str) -> str:
+    # web/src/lib/links.ts builds the same slug for team URLs.
+    return re.sub(r"[^a-z0-9]+", "-", team.lower()).strip("-")
+
+
+def export_teams(season: int, player_seasons: pd.DataFrame, board: pd.DataFrame, season_dir: Path) -> int:
+    path = TEAMS_DIR / f"{season}.parquet"
+    if not path.exists():
+        return 0
+    teams = pd.read_parquet(path)
+    ranks = {c: teams[c].rank(ascending=asc, method="min") for c, asc in TEAM_RATINGS.items()}
+    roster = player_seasons[player_seasons["year"] == season].copy()
+    roster["id"] = roster["id"].astype(int)
+    roster = roster.merge(board[["id", "rank", "projected_porpag"]], on="id", how="left")
+    roster = roster.sort_values(["projected_porpag", "mpg"], ascending=False, na_position="last")
+    by_team = dict(tuple(roster.groupby("team")))
+    slugs = teams["team"].map(team_slug)
+    assert slugs.is_unique, "two teams share a URL slug"
+    total = 0
+    for i, t in teams.iterrows():
+        players = by_team.get(t["team"])
+        total += _write(season_dir / "teams" / f"{slugs[i]}.json", {
+            "team": t["team"],
+            "conf": t["conf"],
+            "season": season,
+            "teams_ranked": len(teams),
+            "ratings": {c: {"value": t[c], "rank": int(ranks[c][i])} for c in TEAM_RATINGS},
+            "roster": [] if players is None else players[ROSTER_COLS + ["rank", "projected_porpag"]].to_dict("records"),
+        })
+    return total
 
 
 def _clean(v):
@@ -220,6 +257,7 @@ def export_season(season, model, folds, player_seasons, training_pairs, hist_pre
         "rows": board[cols].to_numpy().tolist(),
     })
     _write(season_dir / "zone_averages.json", zone_averages(player_seasons, season))
+    team_bytes = export_teams(season, player_seasons, board, season_dir)
     summary = {"season": season, "label": season_label(season), "players": len(board), "tiers": tiers,
                "in_progress": season == in_progress, "board_bytes": board_bytes}
     if board.empty:  # a season in progress before anyone has played MIN_GAMES
@@ -271,7 +309,7 @@ def export_season(season, model, folds, player_seasons, training_pairs, hist_pre
         })
 
     print(f"[export] {season}: {len(board)} players, board {board_bytes / 1024:.0f} KB, "
-          f"player files {player_bytes / 1024 / 1024:.1f} MB")
+          f"player files {player_bytes / 1024 / 1024:.1f} MB, team files {team_bytes / 1024:.0f} KB")
     return {**summary, "player_bytes": player_bytes}
 
 

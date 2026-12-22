@@ -14,6 +14,8 @@
   border: 2px solid var(--name-plate); border-left: 0; background: var(--team-plate); color: var(--on-team-plate);
 }
 .teamName { font-family: var(--font-plate); font-weight: 700; font-size: var(--text-2xl); line-height: 1.1; }
+a.teamName { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: color-mix(in oklab, currentColor, transparent 55%); width: fit-content; }
+a.teamName:hover { text-decoration-color: currentColor; }
 .conf { color: var(--on-team-plate-muted); }
 .proj { display: flex; flex-direction: column; justify-content: center; padding: var(--s-3) var(--s-6); background: var(--projection-plate); color: var(--on-projection); font-size: var(--text-sm); }
 .projValue { font-family: var(--font-plate); font-weight: 800; font-size: var(--text-plate); line-height: 0.9; }

@@ -1,4 +1,4 @@
-import { PCT_STATS, type BoardRow, type MethodologyFile, type PlayerFile, type SeasonsFile, type ZoneAverages } from "./types";
+import { PCT_STATS, type BoardRow, type MethodologyFile, type PlayerFile, type SeasonsFile, type TeamFile, type ZoneAverages } from "./types";
 
 const DATA = `${import.meta.env.BASE_URL}data`;
 const cache = new Map<string, Promise<unknown>>();
@@ -8,6 +8,8 @@ function getJson<T>(path: string): Promise<T> {
   if (!hit) {
     hit = fetch(`${DATA}/${path}`).then((res) => {
       if (!res.ok) throw new Error(`Couldn't load ${path} (HTTP ${res.status}).`);
+      // A missing file comes back as the site's HTML fallback page (GitHub Pages 404.html, Vite's index.html).
+      if (res.headers.get("content-type")?.includes("text/html")) throw new Error(`Couldn't load ${path} (HTTP 404).`);
       return res.json();
     });
     hit.catch(() => cache.delete(path));
@@ -41,5 +43,8 @@ export const loadPlayer = (season: number, id: number) =>
 
 export const loadZoneAverages = (season: number) =>
   getJson<ZoneAverages>(`${season}/zone_averages.json`);
+
+export const loadTeam = (season: number, slug: string) =>
+  getJson<TeamFile>(`${season}/teams/${slug}.json`);
 
 export const loadMethodology = () => getJson<MethodologyFile>("methodology.json");

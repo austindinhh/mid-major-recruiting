@@ -149,3 +149,33 @@ export interface MethodologyFile {
   features: { key: string; label: string; weight: number }[];
   comp_features: { label: string; weight: number }[];
 }
+
+export type TeamRatingKey = "barthag" | "adj_o" | "adj_d" | "adj_t" | "wab";
+
+export interface RosterPlayer {
+  id: number;
+  player: string;
+  pos: string | null;
+  exp: string | null;
+  inches: number | null;
+  g: number;
+  mpg: number | null;
+  min: number | null;
+  ppg: number | null;
+  porpag: number | null;
+  dporpag: number | null;
+  usg: number | null;
+  ortg: number | null;
+  ts: number | null;
+  rank: number | null;
+  projected_porpag: number | null;
+}
+
+export interface TeamFile {
+  team: string;
+  conf: string;
+  season: number;
+  teams_ranked: number;
+  ratings: Record<TeamRatingKey, { value: number | null; rank: number }>;
+  roster: RosterPlayer[];
+}
