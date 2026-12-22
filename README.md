@@ -107,9 +107,13 @@ npm run dev                          # http://localhost:5173/mid-major-recruitin
 
 ### Refresh the Data
 
+The `refresh-data` workflow runs every Monday from November through April, and you can also start it from the Actions tab. It downloads the current season again, reprojects its board, commits the changed files and redeploys the site. If the training data has changed, it stops without retraining the models, so retrain locally.
+
+To refresh or retrain by hand:
+
 ```bash
-python scripts/run_pipeline.py       # fetch BartTorvik data, build features, train
-python scripts/generate_board.py     # saved predictions for past transfers
+python scripts/run_pipeline.py --refresh   # download the current season again; retrains only if the training pairs changed
+python scripts/generate_board.py           # boards and saved predictions for past transfers
 ```
 
 Commit `data/` and `models/` and push to `main`. The deploy workflow runs the export, builds the site and publishes it to GitHub Pages. `requirements.txt` pins the package versions that trained the saved models, since the models may not load under other versions. If you upgrade a package, retrain and commit the new models in the same push.
