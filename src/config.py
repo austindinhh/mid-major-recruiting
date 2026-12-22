@@ -4,9 +4,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
-PLAYER_SEASONS_PATH = DATA_DIR / "player_seasons.parquet"
+# One parquet per season, so refreshing the season in progress rewrites one small file, not every season's
+PLAYER_SEASONS_DIR = DATA_DIR / "player_seasons"
+TEAMS_DIR = DATA_DIR / "teams"
 TRANSFERS_PATH = DATA_DIR / "transfers.parquet"
-TEAMS_PATH = DATA_DIR / "teams.parquet"
 EARLY_SEASONS_PATH = DATA_DIR / "early_seasons.parquet"
 TRAINING_PAIRS_PATH = DATA_DIR / "training_pairs.parquet"
 APP_CONFIG_PATH = DATA_DIR / "app_config.json"

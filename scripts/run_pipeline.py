@@ -33,6 +33,10 @@ from src.model.train import (
 )
 
 
+def _sorted(pairs):
+    return pairs.sort_values(["id", "season", "dest_season"], ignore_index=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group()
@@ -54,8 +58,9 @@ def main() -> None:
     if pairs is None or "dest_ppg" not in pairs.columns or "ppg" not in pairs.columns:
         players = build_player_features(player_seasons, teams)
         pairs = build_transfer_pairs(players, transfers)
-        # A refresh of a season still in progress adds no training pairs, so the saved models stand.
-        if refresh and saved is not None and pairs.equals(saved) and MODEL_LGBM_PATH.exists():
+        # A refresh of a season still in progress adds no training pairs, so the saved models stand. Compare
+        # sorted: new rows in the current season reorder the derived transfers without changing any pair.
+        if refresh and saved is not None and MODEL_LGBM_PATH.exists() and _sorted(pairs).equals(_sorted(saved)):
             print("\nTraining pairs unchanged; keeping the saved models. Run generate_board.py for new projections.")
             return
         save_pairs(pairs)

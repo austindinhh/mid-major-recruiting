@@ -29,12 +29,13 @@ import pandas as pd
 from src.config import (
     APP_CONFIG_PATH, BOARD_EXPORT_COLS, EXPORT_WORKERS, COMP_FEATURES, METHODOLOGY_COMP_EXAMPLE, COMP_WEIGHTS, CV_N_FOLDS, DATA_DIR, HIGH_MAJOR_CONFERENCES,
     HIST_PREDS_PATH, MODEL_SCORES_PATH, LOWER_IS_BETTER, MID_MAJOR_CONFERENCES, MIN_GAMES,
-    PERCENTILE_COLS, PLAYER_SEASONS_PATH, PLAYER_STAT_COLS, SITE_DATA_DIR, TRAINING_PAIRS_PATH,
+    PERCENTILE_COLS, PLAYER_SEASONS_DIR, PLAYER_STAT_COLS, SITE_DATA_DIR, TRAINING_PAIRS_PATH,
 )
 from src.model.scouting import (
     FEATURE_LABELS, SHOT_ZONES, comp_pool, conf_tier, contributions, find_comps, find_comps_batch,
     season_label, shot_zones, tier_levels,
 )
+from src.data.cache import load_seasons
 from src.features.build import FEATURE_COLS
 from src.model.train import load_fold_models, load_lgbm
 
@@ -278,7 +279,7 @@ def load_inputs(app_config: dict) -> dict:
     model = load_lgbm()
     if model is None:
         raise FileNotFoundError("Run scripts/run_pipeline.py to train the model first.")
-    player_seasons = pd.read_parquet(PLAYER_SEASONS_PATH)
+    player_seasons = load_seasons(PLAYER_SEASONS_DIR)
     hist_preds = pd.read_parquet(HIST_PREDS_PATH)
 
     # Which players get a page in each season, so comps only link to pages that exist.

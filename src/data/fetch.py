@@ -20,11 +20,11 @@ from ..config import (
     LAST_SEASON,
     EARLY_SEASONS_PATH,
     ELIGIBILITY_FIRST_SEASON,
-    PLAYER_SEASONS_PATH,
+    PLAYER_SEASONS_DIR,
     TRANSFERS_PATH,
-    TEAMS_PATH,
+    TEAMS_DIR,
 )
-from .cache import load, save
+from .cache import load, load_seasons, save, save_seasons
 
 _SESSION = requests.Session()
 _SESSION.headers.update({"User-Agent": "mid-major-recruiting-research/0.1"})
@@ -159,9 +159,9 @@ def _fetch_team_season(year: int) -> pd.DataFrame:
     return df
 
 
-def _fetch_seasons(path, fetch_one, what: str, refresh: list[int] | None) -> pd.DataFrame:
+def _fetch_seasons(directory, fetch_one, what: str, refresh: list[int] | None) -> pd.DataFrame:
     """Cached table of every season; downloads the `refresh` years again, or all of them if nothing is cached."""
-    cached = load(path)
+    cached = load_seasons(directory)
     if cached is not None and not refresh:
         return cached
 
@@ -171,21 +171,25 @@ def _fetch_seasons(path, fetch_one, what: str, refresh: list[int] | None) -> pd.
     frames = [] if cached is None else [cached[~cached["year"].isin(years)]]
     for year in years:
         frame = fetch_one(year)
+        # A season only gains rows as it's played; a big drop means a truncated or broken download.
+        before = 0 if cached is None else int((cached["year"] == year).sum())
+        if len(frame) < 0.9 * before:
+            raise ValueError(f"{what} {year}: download has {len(frame)} rows, cache has {before}; not saving")
         frames.append(frame)
         print(f"  year {year}: {len(frame)} rows")
 
     df = pd.concat(frames, ignore_index=True).sort_values("year", kind="stable", ignore_index=True)
     print(f"[fetch] {len(df):,} {what} rows loaded")
-    save(df, path)
+    save_seasons(df, directory, years)
     return df
 
 
 def fetch_player_seasons(refresh: list[int] | None = None) -> pd.DataFrame:
-    return _fetch_seasons(PLAYER_SEASONS_PATH, _fetch_player_season, "player-seasons", refresh)
+    return _fetch_seasons(PLAYER_SEASONS_DIR, _fetch_player_season, "player-seasons", refresh)
 
 
 def fetch_teams(refresh: list[int] | None = None) -> pd.DataFrame:
-    return _fetch_seasons(TEAMS_PATH, _fetch_team_season, "team-seasons", refresh)
+    return _fetch_seasons(TEAMS_DIR, _fetch_team_season, "team-seasons", refresh)
 
 
 def fetch_early_seasons() -> pd.DataFrame:

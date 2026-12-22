@@ -17,14 +17,14 @@ def _check(label: str, passed: bool) -> bool:
 
 
 def validate_data() -> bool:
-    from src.data.cache import load
-    from src.config import PLAYER_SEASONS_PATH, TEAMS_PATH, TRANSFERS_PATH
+    from src.data.cache import load, load_seasons
+    from src.config import PLAYER_SEASONS_DIR, TEAMS_DIR, TRANSFERS_PATH
 
     print("Data cache")
     ok = True
 
-    ps = load(PLAYER_SEASONS_PATH)
-    ok &= _check("player_seasons.parquet exists", ps is not None)
+    ps = load_seasons(PLAYER_SEASONS_DIR)
+    ok &= _check("player_seasons/ exists", ps is not None)
     if ps is not None:
         ok &= _check("player_seasons >= 50k rows", len(ps) >= 50_000)
         ok &= _check("player_seasons has porpag", "porpag" in ps.columns)
@@ -32,8 +32,8 @@ def validate_data() -> bool:
         years = set(ps["year"].dropna().astype(int).unique())
         ok &= _check("years 2012-2023 present", set(range(2012, 2024)).issubset(years))
 
-    teams = load(TEAMS_PATH)
-    ok &= _check("teams.parquet exists", teams is not None)
+    teams = load_seasons(TEAMS_DIR)
+    ok &= _check("teams/ exists", teams is not None)
     if teams is not None:
         ok &= _check("teams has team column", "team" in teams.columns)
         ok &= _check("teams.team has no NaN", teams["team"].notna().all())
@@ -132,7 +132,9 @@ def validate_models() -> bool:
 def validate_boards() -> bool:
     import json
     import pandas as pd
-    from src.config import APP_CONFIG_PATH, DATA_DIR, DEFAULT_SEASON, HIGH_MAJOR_CONFERENCES
+    from src.config import (
+        APP_CONFIG_PATH, DATA_DIR, DEFAULT_SEASON, HIGH_MAJOR_CONFERENCES, LAST_SEASON, SEASON_IN_PROGRESS,
+    )
 
     print("Scouting board")
     ok = True
@@ -156,6 +158,11 @@ def validate_boards() -> bool:
 
     hm = players["conf"].isin(HIGH_MAJOR_CONFERENCES).sum()
     ok &= _check(f"no high-major players (found {hm})", hm == 0)
+
+    if SEASON_IN_PROGRESS:
+        current = DATA_DIR / f"players_{LAST_SEASON}.parquet"
+        n = len(pd.read_parquet(current, columns=["id"])) if current.exists() else 0
+        ok &= _check(f"{current.name} (in progress) has players (got {n})", n >= 100)
 
     top1 = players.loc[players["projected_porpag"].idxmax()]
     print(f"\n  Top projection: {top1['player']} ({top1['team']}, {top1['conf']}) "
