@@ -11,7 +11,7 @@ import { confName } from "../lib/conferences";
 import { className, height, num, ordinal, pctShown, seasonLabel, signed } from "../lib/format";
 import { heatStyle } from "../lib/heat";
 import { STATS } from "../lib/stats";
-import { useDarkMode } from "../lib/useDarkMode";
+import { useDarkMode } from "../lib/theme";
 import { MIN_MPG } from "../lib/volume";
 import styles from "./PlayerPage.module.css";
 

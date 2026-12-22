@@ -51,7 +51,6 @@ th[aria-sort] .sort { color: var(--ink); }
   background: var(--illinois-navy); color: var(--on-name-plate); font-size: var(--text-xs); font-weight: 600;
 }
 :global(:root[data-theme="dark"]) .tip { background: var(--ink); color: var(--bg); }
-@media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .tip { background: var(--ink); color: var(--bg); } }
 .rank { color: var(--ink-muted); }
 .name { font-weight: 600; }
 .stat small.top { background: var(--ink); color: var(--bg); }

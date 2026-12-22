@@ -5,7 +5,7 @@ import type { BoardRow, PctStat, PlayerFile, ZoneAverages } from "../data/types"
 import { className, height, num, ordinal, pctShown } from "../lib/format";
 import { confName } from "../lib/conferences";
 import { heatStyle } from "../lib/heat";
-import { useDarkMode } from "../lib/useDarkMode";
+import { useDarkMode } from "../lib/theme";
 import { Court, ZoneLegend } from "./Court";
 import styles from "./PlayerDrawer.module.css";
 

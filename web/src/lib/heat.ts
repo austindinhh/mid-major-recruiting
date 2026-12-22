@@ -7,7 +7,7 @@ import { pctShown } from "./format";
 // uses deeper ends so white text stays at 4.5:1 or better at every percentile.
 const THEMES = {
   light: { base: "#FFFFFF", hi: "#6694DB", lo: "#EA7429" },
-  dark: { base: "#0E1A2D", hi: "#3A66AD", lo: "#B8561C" },
+  dark: { base: "#141619", hi: "#3A66AD", lo: "#B8561C" },
 };
 const TEXT = { navy: "#13294B", white: "#FFFFFF" };
 const NEUTRAL_BAND = 4; // within this many points of the 50th, leave the cell unshaded

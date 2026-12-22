@@ -1,5 +1,5 @@
 import { heatGradient } from "../lib/heat";
-import { useDarkMode } from "../lib/useDarkMode";
+import { useDarkMode } from "../lib/theme";
 import styles from "./HeatKey.module.css";
 
 const TICKS = [10, 25, 50, 75, 90];

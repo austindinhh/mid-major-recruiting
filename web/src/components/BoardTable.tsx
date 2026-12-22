@@ -7,7 +7,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { BoardRow, PctStat } from "../data/types";
 import { height, num, ordinal, pctShown, signed } from "../lib/format";
 import { heatStyle } from "../lib/heat";
-import { useDarkMode } from "../lib/useDarkMode";
+import { useDarkMode } from "../lib/theme";
 import { MIN_FGA, MIN_MPG } from "../lib/volume";
 import styles from "./Board.module.css";
 
