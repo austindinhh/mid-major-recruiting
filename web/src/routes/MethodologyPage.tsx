@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { InfoButton } from "../components/InfoButton";
 import {
-  BoardScatter, CompScatter, GapCurve, InputWeights, ModelErrors, MovingUp, PastExamples, PrpgSpread, RoleOutcomes,
+  BoardLeaders, CompScatter, GapCurve, InputWeights, ModelErrors, MovingUp, PastExamples, PrpgSpread, RoleOutcomes,
   TransfersBySeason,
 } from "../components/MethodCharts";
 import { loadMethodology } from "../data/load";
@@ -73,8 +73,7 @@ export function MethodologyPage() {
   }).sort((a, b) => b.weight - a.weight);
   const season = seasonLabel(data.board_season);
   const hmStars = data.high_major_prpg.bins.filter((b) => b.lo >= 3).reduce((t, b) => t + b.n, 0) / data.high_major_prpg.n;
-  const good = data.board_points.filter(([now]) => now >= 2);
-  const goodLower = good.filter(([now, proj]) => proj < now).length / good.length;
+  const drops = data.board_leaders.map((l) => l.porpag - l.projected);
   const starterRow = data.roles.find((r) => r.role === 3);
   const starterUp = starterRow && starterRow.shares[3] + starterRow.shares[4];
   const starRow = data.roles.find((r) => r.role === 4);
@@ -91,7 +90,7 @@ export function MethodologyPage() {
         <div><dt>Transfers studied</dt><dd>{approx(data.transfers)}</dd></div>
         <div><dt>Seasons of data</dt><dd>Since {seasonLabel(data.first_season)}</dd></div>
         <div><dt>Moves up within one role of the projection</dt><dd>{Math.round(data.moves_up.within_one * 100)}%</dd></div>
-        {starRow && <div><dt>Projected stars who became starters or better</dt><dd>{inTen(starRow.shares[3] + starRow.shares[4])}</dd></div>}
+        <div><dt>Past moves up checked</dt><dd>{approx(data.moves_up.n)}</dd></div>
       </dl>
 
       <nav className={styles.toc} aria-label="On this page">
@@ -114,16 +113,17 @@ export function MethodologyPage() {
         </p>
       </Section>
 
-      <Section id="board" title="Reading the Board" visual={<BoardScatter points={data.board_points} top={data.board_top} season={data.board_season} />}>
+      <Section id="board" title="Reading the Board" visual={<BoardLeaders leaders={data.board_leaders} season={data.board_season} />}>
         <p>
           Two columns carry PRPG. <b>{season} PRPG</b> is what he produced this season at his own school. <b>Big Ten
           PRPG</b> is what the model expects in his first season at a Big Ten school, meaning a team in an average
           high-major conference. The board ranks by Big Ten PRPG.
         </p>
         <p>
-          Expect the Big Ten number to be lower, because every night is a tougher opponent. Of the players at 2 or
-          better this season, {Math.round(goodLower * 100)}% project lower at a Big Ten school. Compare players on the
-          Big Ten column, not on how far each one drops.
+          Expect the Big Ten number to be lower, because every night is a tougher opponent. The top five on the board
+          drop by {num(Math.min(...drops), 1)} to {num(Math.max(...drops), 1)} points, and{" "}
+          {Math.round(data.board_good_lower * 100)}% of players at 2 or better this season project lower. Compare players
+          on the Big Ten column, not on how far each one drops.
         </p>
         <p>
           Shaded cells compare a player with others at his position: blue is better, orange is worse. The board lists
@@ -148,8 +148,8 @@ export function MethodologyPage() {
 
       <Section id="examples" title="Hits and Misses" visual={<PastExamples examples={data.examples} />}>
         <p>
-          These players were picked by a fixed rule, so none are hand-chosen: the three projected stars the model came
-          closest on, the two it missed by the most, and the player it undersold the most.
+          Called It lists the projected stars the model came closest on. Missed has the projected stars it was furthest
+          off on, and Undersold the player it underrated most.
         </p>
         {starRow && (
           <p>

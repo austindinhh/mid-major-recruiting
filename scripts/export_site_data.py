@@ -237,7 +237,8 @@ def methodology(player_seasons, training_pairs, hist_preds, model, folds, season
     # How much each input moves projections: mean absolute contribution across the season's board players.
     players = pd.read_parquet(DATA_DIR / f"players_{season}.parquet")
     board = players[players["g"] >= MIN_GAMES]
-    top = board.loc[board["projected_porpag"].idxmax()]
+    leaders = board.nlargest(5, "projected_porpag")
+    good = board[board["porpag"] >= 2]  # starters and stars this season
     contribs, _ = contributions(board, model, folds)
     weight = (contribs.abs().mean() / contribs.abs().mean().sum()).to_dict()
 
@@ -256,10 +257,9 @@ def methodology(player_seasons, training_pairs, hist_preds, model, folds, season
         "moving_up": moving_up,
         "high_major_prpg": {"n": len(hm), "step": 0.5,
                             "bins": [{"lo": float(lo), "n": int(hm_counts.get(lo, 0))} for lo in bin_edges]},
-        "board_points": [[round(float(a), 2), round(float(b), 2)]
-                         for a, b in board[["porpag", "projected_porpag"]].dropna().itertuples(index=False)],
-        "board_top": {"player": top["player"], "team": top["team"], "porpag": top["porpag"],
-                      "projected": top["projected_porpag"]},
+        "board_good_lower": float((good["projected_porpag"] < good["porpag"]).mean()),
+        "board_leaders": [{"id": int(r["id"]), "player": r["player"], "team": r["team"], "porpag": r["porpag"],
+                           "projected": r["projected_porpag"]} for r in leaders.to_dict("records")],
         "roles": roles,
         "moves_up": {"n": len(up_preds), "first_season": int(up_preds["dest_season"].min()),
                      "same_role": float((role_gap == 0).mean()), "within_one": float((role_gap <= 1).mean())},

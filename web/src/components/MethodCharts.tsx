@@ -79,44 +79,80 @@ export function PrpgSpread({ dist, season }: { dist: Data["high_major_prpg"]; se
   );
 }
 
-// Every board player: this season's PRPG against the Big Ten projection, with the line where the two are equal.
-export function BoardScatter({ points, top, season }: { points: Data["board_points"]; top: Data["board_top"]; season: number }) {
-  const [ref, width] = useWidth<HTMLDivElement>(640);
-  const narrow = width < 480;
-  const H = narrow ? 300 : 360, pad = { top: 12, right: 12, bottom: 44, left: 44 };
-  const lo = -2, hi = 6;
-  const x = (v: number) => pad.left + ((clamp(v, lo, hi) - lo) / (hi - lo)) * (width - pad.left - pad.right);
-  const y = (v: number) => pad.top + (1 - (clamp(v, lo, hi) - lo) / (hi - lo)) * (H - pad.top - pad.bottom);
-  const ticks = [-2, 0, 2, 4, 6];
-  const label = narrow ? top.player.split(" ").slice(-1)[0] : top.player;
+// Paired bars on the role track: the projection in navy over a second PRPG in a lighter step, each with its number at
+// the end. Rows can sit under group titles.
+type Pair = { key: string; name: ReactNode; sub: string; projected: number; other: number };
+function PairedBars({ groups, projectedLabel, otherLabel, label }: {
+  groups: { title?: string; rows: Pair[] }[]; projectedLabel: string; otherLabel: string; label: string;
+}) {
+  const hi = 6;
+  const at = (v: number) => `${(clamp(v, 0, hi) / hi) * 100}%`;
+  const roles = ROLES.slice(1);
   return (
-    <figure className={styles.fig}>
-      <div ref={ref} className={styles.wrap}>
-        <svg width={width} height={H} role="img"
-          aria-label={`${points.length.toLocaleString()} board players by ${seasonLabel(season)} PRPG and Big Ten PRPG. Most good players sit below the line where the two are equal. ${top.player}, first on the board, goes from ${num(top.porpag, 2)} to ${num(top.projected, 2)}.`}>
-          {ticks.map((t) => (
-            <g key={t}>
-              <line className={styles.grid} x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} />
-              <text className={styles.tick} x={x(t)} y={H - pad.bottom + 16} textAnchor="middle">{t}</text>
-              <text className={styles.tick} x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end">{t}</text>
-            </g>
+    <figure className={styles.fig} aria-label={label}>
+      <div className={styles.pairs} aria-hidden="true">
+        <span className={styles.pairKey}>
+          <span><i className={styles.barProjected} />{projectedLabel}</span>
+          <span><i className={styles.barOther} />{otherLabel}</span>
+        </span>
+        <span className={styles.roleTrack}>
+          {roles.map((r) => (
+            <span key={r.name} style={{ left: at(r.from), width: `calc(${at(Math.min(r.to, hi))} - ${at(r.from)})` }}>
+              {"tiny" in r ? <><span className={styles.full}>{r.short}</span><span className={styles.tiny}>{r.tiny}</span></> : r.short}
+            </span>
           ))}
-          <line className={styles.axisLine} x1={pad.left} x2={width - pad.right} y1={H - pad.bottom} y2={H - pad.bottom} />
-          {points.map(([a, b], i) => <circle key={i} className={styles.poolDot} cx={x(a)} cy={y(b)} r={2.25} />)}
-          <line className={styles.sameLine} x1={x(lo)} y1={y(lo)} x2={x(hi)} y2={y(hi)} />
-          {/* Labeled at the top right, where every player projects lower, so no dots sit above the line there. */}
-          <text className={styles.onChart} x={x(5.8)} y={y(5.8)} dy={-10} textAnchor="end"
-            transform={`rotate(${-Math.atan2(y(lo) - y(hi), x(hi) - x(lo)) * 180 / Math.PI} ${x(5.8)} ${y(5.8)})`}>
-            {narrow ? "Same at both levels" : "Same number at both levels"}
-          </text>
-          <circle className={styles.youDot} cx={x(top.porpag)} cy={y(top.projected)} r={6} />
-          <text className={styles.exLabel} x={x(top.porpag)} y={y(top.projected) + 22} textAnchor="middle">{label}</text>
-          <text className={styles.axisSub} x={(pad.left + width - pad.right) / 2} y={H - 6} textAnchor="middle">{seasonLabel(season)} PRPG</text>
-          <text className={styles.axisSub} transform={`translate(12 ${(pad.top + H - pad.bottom) / 2}) rotate(-90)`} textAnchor="middle">Big Ten PRPG</text>
-        </svg>
+        </span>
+        {groups.map((g, gi) => (
+          <div key={gi} className={styles.pairGroup}>
+            {g.title && <h3 className={styles.exTitle}>{g.title}</h3>}
+            {g.rows.map((r) => (
+              <div key={r.key} className={styles.pairRow}>
+                <span className={styles.exName}>{r.name}<small>{r.sub}</small></span>
+                <span className={styles.pairTrack}>
+                  {roles.slice(1).map((x) => <i key={x.name} className={styles.divider} style={{ left: at(x.from) }} />)}
+                  <span className={styles.bar}><i className={styles.barProjected} style={{ width: at(r.projected) }} /><b>{num(r.projected, 1)}</b></span>
+                  <span className={styles.bar}><i className={styles.barOther} style={{ width: at(r.other) }} /><b>{num(r.other, 1)}</b></span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
-      <figcaption className={styles.caption}>All {points.length.toLocaleString()} players on the {seasonLabel(season)} board</figcaption>
     </figure>
+  );
+}
+
+// The top of the board: each player's PRPG this season next to his Big Ten projection.
+export function BoardLeaders({ leaders, season }: { leaders: Data["board_leaders"]; season: number }) {
+  return (
+    <PairedBars projectedLabel="Big Ten PRPG" otherLabel={`${seasonLabel(season)} PRPG`}
+      label={`The top five on the ${seasonLabel(season)} board. ${leaders.map((l) => `${l.player}: ${num(l.porpag, 1)} this season, ${num(l.projected, 1)} Big Ten PRPG`).join(". ")}.`}
+      groups={[{
+        rows: leaders.map((l, i) => ({
+          key: String(l.id), projected: l.projected, other: l.porpag, sub: l.team,
+          name: <Link to={`/player/${l.id}?season=${season}`}>{i + 1}. {l.player}</Link>,
+        })),
+      }]} />
+  );
+}
+
+const KINDS: { kind: Data["examples"][number]["kind"]; title: string }[] = [
+  { kind: "hit", title: "Called It" }, { kind: "miss", title: "Missed" }, { kind: "undersold", title: "Undersold" },
+];
+
+// Named past moves up: what the model projected for the school he went to, and what he produced there.
+export function PastExamples({ examples }: { examples: Data["examples"] }) {
+  return (
+    <PairedBars projectedLabel="Projected PRPG" otherLabel="Produced PRPG"
+      label={`Past moves up. ${examples.map((e) => `${e.player}, ${e.from_team} to ${e.to_team}: projected ${num(e.projected, 1)}, produced ${num(e.actual, 1)}`).join(". ")}.`}
+      groups={KINDS.map(({ kind, title }) => ({
+        title,
+        rows: examples.filter((e) => e.kind === kind).map((e) => ({
+          key: `${e.id}-${e.dest_season}`, projected: e.projected, other: e.actual,
+          sub: `${e.from_team} to ${e.to_team}, ${seasonLabel(e.dest_season)}`,
+          name: e.linked ? <Link to={`/player/${e.id}?season=${e.season}`}>{e.player}</Link> : <b>{e.player}</b>,
+        })),
+      }))} />
   );
 }
 
@@ -162,62 +198,6 @@ export function RoleOutcomes({ roles }: { roles: Data["roles"] }) {
       </div>
       {node}
       <figcaption className={styles.caption}>Projected role, and the role each player actually played after moving up</figcaption>
-    </figure>
-  );
-}
-
-const KINDS: { kind: Data["examples"][number]["kind"]; title: string }[] = [
-  { kind: "hit", title: "Called It" }, { kind: "miss", title: "Missed" }, { kind: "undersold", title: "Undersold" },
-];
-
-// Named past moves up: the projection as a ring, what he did as a dot, on the role track.
-export function PastExamples({ examples }: { examples: Data["examples"] }) {
-  // Every past example falls between 0 and 5.5, and that range leaves each role name room even on a phone.
-  const lo = 0, hi = 5.5;
-  const at = (v: number) => `${((clamp(v, lo, hi) - lo) / (hi - lo)) * 100}%`;
-  const roles = ROLES.filter((r) => r.to > lo);
-  return (
-    <figure className={styles.fig} aria-label={`Past moves up. ${examples.map((e) => `${e.player}, ${e.from_team} to ${e.to_team}: projected ${num(e.projected, 1)}, produced ${num(e.actual, 1)}`).join(". ")}.`}>
-      <div className={styles.examples}>
-        <div className={styles.exHead} aria-hidden="true">
-          <span />
-          <span className={styles.roleTrack}>
-            {roles.map((r) => (
-              <span key={r.name} style={{ left: at(Math.max(r.from, lo)), width: `calc(${at(Math.min(r.to, hi))} - ${at(Math.max(r.from, lo))})` }}>
-                {"tiny" in r ? <><span className={styles.full}>{r.short}</span><span className={styles.tiny}>{r.tiny}</span></> : r.short}
-              </span>
-            ))}
-          </span>
-          <span className={styles.exNums}><span>Projected</span><span>Produced</span></span>
-        </div>
-        {KINDS.map(({ kind, title }) => (
-          <div key={kind} className={styles.exGroup}>
-            <h3 className={styles.exTitle}>{title}</h3>
-            {examples.filter((e) => e.kind === kind).map((e) => {
-              const [a, b] = e.actual < e.projected ? [e.actual, e.projected] : [e.projected, e.actual];
-              return (
-                <div key={`${e.id}-${e.dest_season}`} className={styles.exRow}>
-                  <span className={styles.exName}>
-                    {e.linked ? <Link to={`/player/${e.id}?season=${e.season}`}>{e.player}</Link> : <b>{e.player}</b>}
-                    <small>{e.from_team} to {e.to_team}, {seasonLabel(e.dest_season)}</small>
-                  </span>
-                  <span className={styles.exTrack} aria-hidden="true">
-                    {roles.slice(1).map((r) => <i key={r.name} className={styles.divider} style={{ left: at(r.from) }} />)}
-                    <i className={styles.exLine} style={{ left: at(a), width: `calc(${at(b)} - ${at(a)})` }} />
-                    <i className={styles.dot} style={{ left: at(e.actual) }} />
-                    <i className={styles.ring} style={{ left: at(e.projected) }} />
-                  </span>
-                  <span className={styles.exNums}><span>{num(e.projected, 1)}</span><b>{num(e.actual, 1)}</b></span>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <p className={styles.key} aria-hidden="true">
-        <span><i className={styles.keyRing} />Projected PRPG</span>
-        <span><i className={styles.keyDot} />Produced PRPG</span>
-      </p>
     </figure>
   );
 }

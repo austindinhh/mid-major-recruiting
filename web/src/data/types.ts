@@ -141,8 +141,8 @@ export interface MethodologyFile {
   min_games: number;
   moving_up: { role: number; n: number; before: number; after: number; after_p25: number; after_p75: number }[];
   high_major_prpg: { n: number; step: number; bins: { lo: number; n: number }[] };
-  board_points: [number, number][];
-  board_top: { player: string; team: string; porpag: number; projected: number };
+  board_good_lower: number;
+  board_leaders: { id: number; player: string; team: string; porpag: number; projected: number }[];
   roles: { role: number; n: number; shares: number[] }[];
   moves_up: { n: number; first_season: number; same_role: number; within_one: number };
   examples: {
