@@ -1,12 +1,14 @@
-import { useId, useRef } from "react";
+import { Fragment, useId, useRef, type ReactNode } from "react";
 import type { SeasonEntry } from "../data/types";
 import {
   CLASSES, POSITION_GROUPS, RANGES, activeCount, filterChips,
   type Filters, type PositionGroup, type RangeKey,
 } from "../lib/filters";
+import { setShading, useShading } from "../lib/prefs";
 import { ConferencePicker } from "./ConferencePicker";
 import { RangeSlider } from "./RangeSlider";
 import { SavedViews } from "./SavedViews";
+import { Switch } from "./Switch";
 import styles from "./FilterBar.module.css";
 
 interface Props {
@@ -23,50 +25,75 @@ interface Props {
   conferences: string[];
   midMajors: string[];
   compact: boolean;
+  // Basic shows the core filters and columns; Advanced adds the range filters and rate stats. Kept in the URL.
+  advanced: boolean;
+  onAdvanced: (advanced: boolean) => void;
+}
+
+// Minutes first: it's the range people change most.
+const RANGE_ORDER: RangeKey[] = ["min", "ht", "usg"];
+const RANGE_BUTTONS: Record<RangeKey, string> = { min: "MPG", ht: "Height", usg: "Usage" };
+
+function rangeValue(key: RangeKey, value: [number, number] | undefined): string {
+  if (!value) return "Any";
+  const { min, max, format } = RANGES[key];
+  const [lo, hi] = value;
+  if (hi === max) return `${format(lo)}+`;
+  if (lo === min) return `Up to ${format(hi)}`;
+  return `${format(lo)} to ${format(hi)}`;
 }
 
 const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery, onApplyView, conferences, midMajors, stacked }: Props & { stacked: boolean }) {
+function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery, onApplyView, conferences, midMajors, advanced, onAdvanced, stacked }: Props & { stacked: boolean }) {
   const confPop = useId();
-  const morePop = useId();
-  const viewsPop = useId();
-  const rangeCount = Object.keys(filters.ranges).length;
+  const rangePop = useId();
   const set = (patch: (f: Filters) => Partial<Filters>, opts?: { replace?: boolean }) => onFilters((f) => ({ ...f, ...patch(f) }), opts);
-
-  const ranges = (
-    <div className={styles.ranges}>
-      {(Object.keys(RANGES) as RangeKey[]).map((key) => {
-        const def = RANGES[key];
-        const value = filters.ranges[key] ?? [def.min, def.max];
-        return (
-          <RangeSlider
-            key={key} label={def.label} help={def.help} min={def.min} max={def.max} step={def.step} value={value} format={def.format}
-            onChange={(v) => set((f) => {
-              const next = { ...f.ranges };
-              if (v[0] === def.min && v[1] === def.max) delete next[key];
-              else next[key] = v;
-              return { ranges: next };
-            }, { replace: true })}
-          />
-        );
-      })}
-    </div>
-  );
+  const slider = (key: RangeKey) => {
+    const def = RANGES[key];
+    return (
+      <RangeSlider
+        key={key} label={def.label} help={def.help} min={def.min} max={def.max} step={def.step} value={filters.ranges[key] ?? [def.min, def.max]}
+        format={def.format}
+        onChange={(v) => set((f) => {
+          const next = { ...f.ranges };
+          if (v[0] === def.min && v[1] === def.max) delete next[key];
+          else next[key] = v;
+          return { ranges: next };
+        }, { replace: true })}
+      />
+    );
+  };
+  const ranges = <div className={styles.ranges}>{RANGE_ORDER.map((k) => slider(k))}</div>;
   const conferencePicker = <ConferencePicker available={conferences} midMajors={midMajors} selected={filters.conf} onChange={(change) => set((f) => ({ conf: change(f.conf) }))} />;
+
+  // Desktop puts each label inside its control so the filters sit on one line; the phone sheet stacks labels above.
+  const field = (label: string, control: ReactNode) => stacked
+    ? <div className={styles.field}><span className={styles.label}>{label}</span>{control}</div>
+    : control;
+  const inline = (label: string, className = "") => stacked ? null : <span className={`${styles.inlineLabel} ${className}`}>{label}</span>;
 
   return (
     <div className={stacked ? styles.stacked : styles.row}>
-      <label className={styles.field}>
-        <span className={styles.label}>Season</span>
-        <select className={styles.select} value={season} onChange={(e) => onSeason(Number(e.target.value))}>
-          {seasons.map((s) => <option key={s.season} value={s.season}>{s.in_progress ? `${s.label} (in progress)` : s.label}</option>)}
-        </select>
-      </label>
+      {!stacked && (
+        <div className={`${styles.segmented} ${styles.detail}`} role="group" aria-label="Detail level">
+          <button type="button" className={styles.toggle} aria-pressed={!advanced} onClick={() => onAdvanced(false)}>Basic</button>
+          <button type="button" className={styles.toggle} aria-pressed={advanced} onClick={() => onAdvanced(true)}>Advanced</button>
+        </div>
+      )}
+      {field("Season", (
+        <label className={styles.control}>
+          {stacked ? <span className="visually-hidden">Season</span> : inline("Season")}
+          <select value={season} onChange={(e) => onSeason(Number(e.target.value))}>
+            {seasons.map((s) => <option key={s.season} value={s.season}>{s.in_progress ? `${s.label} (in progress)` : s.label}</option>)}
+          </select>
+          <Chevron />
+        </label>
+      ))}
 
-      <div className={styles.field} role="group" aria-labelledby={`${confPop}-pos`}>
-        <span className={styles.label} id={`${confPop}-pos`}>Position</span>
-        <div className={styles.toggles}>
+      {field("Position", (
+        <div className={styles.segmented} role="group" aria-label="Position">
+          {inline("Position", styles.optionalLabel)}
           {(Object.keys(POSITION_GROUPS) as PositionGroup[]).map((p) => (
             <button
               key={p} type="button" className={styles.toggle} aria-pressed={filters.pos.includes(p)}
@@ -75,63 +102,71 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
             >{p}</button>
           ))}
         </div>
-      </div>
+      ))}
 
-      <div className={styles.field} role="group" aria-labelledby={`${confPop}-cls`}>
-        <span className={styles.label} id={`${confPop}-cls`}>Class</span>
-        <div className={styles.toggles}>
+      {field("Class", (
+        <div className={styles.segmented} role="group" aria-label="Class">
+          {inline("Class", styles.optionalLabel)}
           {CLASSES.map((c) => (
             <button key={c} type="button" className={styles.toggle} aria-pressed={filters.cls.includes(c)} onClick={() => set((f) => ({ cls: toggleIn(f.cls, c) }))}>{c}</button>
           ))}
         </div>
-      </div>
+      ))}
 
       {stacked ? (
         <>
-          <div className={styles.field}><span className={styles.label}>Conference</span>{conferencePicker}</div>
-          <div className={styles.field}><span className={styles.label}>Height, minutes and usage</span>{ranges}</div>
+          {field("Conference", conferencePicker)}
+          {field("Minutes, height and usage", ranges)}
+          {field("Saved filters", <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />)}
         </>
       ) : (
         <>
-          <div className={styles.field}>
-            <span className={styles.label}>Conference</span>
-            <button type="button" className={styles.menuButton} popoverTarget={confPop}>
-              {filters.conf.length ? `${filters.conf.length} selected` : "All"}
-              <Chevron />
-            </button>
-            <div className={styles.pop} id={confPop} popover="auto">{conferencePicker}</div>
-          </div>
-          <div className={styles.field}>
-            <span className={styles.spacer} aria-hidden="true" />
-            <button type="button" className={styles.menuButton} popoverTarget={morePop}>
-              More filters{rangeCount ? ` (${rangeCount})` : ""}
-              <Chevron />
-            </button>
-            <div className={styles.pop} id={morePop} popover="auto">{ranges}</div>
-          </div>
+          <button type="button" className={styles.menuButton} popoverTarget={confPop}>
+            {inline("Conference")}
+            <span className={styles.value}>{filters.conf.length ? `${filters.conf.length} selected` : "All"}</span>
+            <Chevron />
+          </button>
+          <div className={styles.pop} id={confPop} popover="auto">{conferencePicker}</div>
+          {RANGE_ORDER.filter((key) => advanced || filters.ranges[key]).map((key) => (
+            <Fragment key={key}>
+              <button type="button" className={styles.menuButton} popoverTarget={`${rangePop}-${key}`}>
+                {inline(RANGE_BUTTONS[key])}
+                <span className={styles.value}>{rangeValue(key, filters.ranges[key])}</span>
+                <Chevron />
+              </button>
+              <div className={`${styles.pop} ${styles.rangePop}`} id={`${rangePop}-${key}`} popover="auto">{slider(key)}</div>
+            </Fragment>
+          ))}
         </>
       )}
-
-      <div className={styles.field}>
-        {stacked ? <span className={styles.label}>Saved filters</span> : <span className={styles.spacer} aria-hidden="true" />}
-        {stacked ? (
-          <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />
-        ) : (
-          <>
-            <button type="button" className={styles.menuButton} popoverTarget={viewsPop}>Saved filters<Chevron /></button>
-            <div className={styles.pop} id={viewsPop} popover="auto">
-              <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />
-            </div>
-          </>
-        )}
-      </div>
     </div>
   );
 }
 
+// Saved filter sets. On desktop it sits in the table bar, since it saves and restores the view shown below it.
+export function SavedMenu({ filters, currentQuery, onApplyView }: Pick<Props, "filters" | "currentQuery" | "onApplyView">) {
+  const id = useId();
+  return (
+    <>
+      <button type="button" className={styles.menuButton} popoverTarget={id}>
+        <span className={styles.value}>Saved</span>
+        <Chevron />
+      </button>
+      <div className={styles.pop} id={id} popover="auto">
+        <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />
+      </div>
+    </>
+  );
+}
+
+// Board-wide shading on/off, kept per browser. Sits beside the shading key.
+export function ShadingSwitch() {
+  return <Switch label="Shading" checked={useShading()} onChange={setShading} />;
+}
+
 function Chevron() {
   return (
-    <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+    <svg aria-hidden="true" className={styles.chevron} width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
   );
 }
 

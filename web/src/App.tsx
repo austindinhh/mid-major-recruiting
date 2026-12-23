@@ -38,7 +38,6 @@ export function App() {
   const setSeason = (next: number) => {
     setParams((p) => {
       p.set("season", String(next));
-      p.delete("player");
       return p;
     });
   };

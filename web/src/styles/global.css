@@ -1,5 +1,4 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { color-scheme: light dark; }
 body {
   margin: 0;
   background: var(--bg);
@@ -33,7 +32,7 @@ button { font: inherit; color: inherit; }
 .def-name { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .def-name:hover { color: var(--ink); }
 .def-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.def { max-width: min(22rem, calc(100vw - 32px)); margin: 0; padding: var(--s-3) var(--s-4); border: 1px solid var(--rule); background: var(--bg); color: var(--ink); font-size: var(--text-sm); }
+.def { max-width: min(22rem, calc(100vw - 32px)); margin: 0; padding: var(--s-3) var(--s-4); border: 1px solid color-mix(in oklab, var(--line), var(--ink) 30%); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: var(--text-sm); }
 .def-p { margin: 0; }
 .def-p + .def-p { margin-top: var(--s-2); }
 /* The popover opens under the button that invoked it. */
@@ -45,4 +44,8 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: no-preference) {
   .skeleton { animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.55; } }
+}
+/* Long popovers (the board's notes and glossary) open full width on phones and scroll inside. */
+@media (max-width: 600px) {
+  .def.def-long { position-area: none; inset: 0; margin: auto var(--s-4); width: auto; max-width: none; max-height: 70dvh; overflow: auto; }
 }

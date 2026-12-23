@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { useApp } from "../appContext";
 import { BoardList, BoardListSkeleton } from "../components/BoardList";
-import { BoardTable, BoardTableSkeleton } from "../components/BoardTable";
-import { ActiveFilters, FilterBar } from "../components/FilterBar";
+import { ADVANCED_COLUMNS, BASIC_COLUMNS, BoardTable, BoardTableSkeleton, COLUMN_HELP, columnHeader } from "../components/BoardTable";
+import { ActiveFilters, FilterBar, SavedMenu, ShadingSwitch } from "../components/FilterBar";
 import { HeatKey } from "../components/HeatKey";
 import { InfoButton } from "../components/InfoButton";
-import { PlayerDrawer } from "../components/PlayerDrawer";
 import { loadBoard } from "../data/load";
 import type { BoardRow } from "../data/types";
 import {
-  EMPTY_FILTERS, applyFilters, loosenSuggestion, parseFilters, parseSort, writeFilters,
+  DEFAULT_SORT, EMPTY_FILTERS, applyFilters, loosenSuggestion, parseFilters, parseSort, writeFilters,
   type Filters, type SortState,
 } from "../lib/filters";
+import { boardState, playerPath } from "../lib/links";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { MIN_FGA, MIN_MPG } from "../lib/volume";
 import styles from "./BoardPage.module.css";
@@ -44,8 +44,6 @@ export function BoardPage() {
 
   const shown = useMemo(() => (rows ? applyFilters(rows, filters) : null), [rows, filters]);
 
-  const openId = Number(params.get("player")) || null;
-  const openRow = useMemo(() => rows?.find((r) => r.id === openId) ?? null, [rows, openId]);
   const entry = seasons?.seasons.find((s) => s.season === season);
 
   // Filter changes start from the browser's current URL. React Router's functional update only sees
@@ -64,12 +62,22 @@ export function BoardPage() {
     return writeFilters(p, parseFilters(new URLSearchParams(query)), parseSort(new URLSearchParams(query)));
   });
   const clearAll = () => update(() => EMPTY_FILTERS);
-  const setOpen = (id: number | null) =>
-    setParams((p) => {
-      if (id == null) p.delete("player");
-      else p.set("player", String(id));
-      return p;
-    }, { replace: id == null });
+  const advanced = params.get("cols") === "advanced";
+  // Old links can sort by a column that's hidden or gone; those fall back to the default sort.
+  const sortShown = BASIC_COLUMNS.has(sort.id) || (advanced && ADVANCED_COLUMNS.has(sort.id));
+  // Leaving Advanced while sorted by one of its columns falls back to the default sort. Range filters stay
+  // applied and keep their buttons, so nothing filters the board out of sight.
+  const setAdvanced = (next: boolean) => setParams((p) => {
+    if (next) p.set("cols", "advanced");
+    else {
+      p.delete("cols");
+      if (ADVANCED_COLUMNS.has(p.get("sort") ?? "")) { p.delete("sort"); p.delete("dir"); }
+    }
+    return p;
+  }, { replace: true });
+  // The player page's back link returns to these exact filters.
+  const navigate = useNavigate();
+  const openPlayer = (r: BoardRow) => { if (season != null) navigate(playerPath(r.id, season), { state: boardState() }); };
 
   const error = loadError && loadError.season === season && !rows ? loadError.message : null;
   const failure = seasonsError ?? error;
@@ -79,34 +87,47 @@ export function BoardPage() {
     <>
       <div className={`${styles.header} board-wide`}>
         <h1>{entry ? `${entry.label} Board` : "Board"}</h1>
-        <InfoButton label="the board">
-          <p className="def-p">Every D1 player outside the high-majors with at least {seasons?.min_games ?? 10} games, ranked by projected PRPG at a Big Ten school. Select a player for his summary.</p>
+        <InfoButton label="the board" popClassName="def-long">
+          <p className="def-p">Every D1 player outside the high-majors with at least {seasons?.min_games ?? 10} games, ranked by projected PRPG at a Big Ten school. Select a player to open his page, or a team to see its roster.</p>
           {entry?.in_progress && <p className="def-p">This season is still being played. Players join the board once they reach {seasons?.min_games ?? 10} games, and their stats update as games are played.</p>}
           {rows?.length !== 0 && <>
-          <p className="def-p">Change is his projected PRPG minus his current PRPG.</p>
-          <p className="def-p">Stat shading shows his percentile among players at his position, using the key above the table. Hover a stat for its exact percentile. TO% is flipped: blue means few turnovers. Players under {MIN_FGA} shot attempts sort last on TS% and FTR, and players under {MIN_MPG} minutes a game sort last on the other rate stats.</p>
+          {compact
+            ? <p className="def-p">Open a player to see his percentile among players at his position for each stat.</p>
+            : <p className="def-p">Stat shading shows his percentile among players at his position, using the key above the table. Hover a stat for its exact percentile, or open a player to see all of them. TO% is flipped: blue means few turnovers. Players under {MIN_FGA} shot attempts sort last on TS% and FTR, and players under {MIN_MPG} minutes a game sort last on the other rate stats.</p>}
+          <dl className={styles.glossary}>
+            {(Object.keys(COLUMN_HELP) as (keyof typeof COLUMN_HELP)[]).filter((k) => advanced || !ADVANCED_COLUMNS.has(k)).map((k) => (
+              <div key={k}><dt>{season != null ? columnHeader(k, season) : k}</dt><dd>{COLUMN_HELP[k]}</dd></div>
+            ))}
+          </dl>
           </>}
         </InfoButton>
-        {rows && shown && (
-          <p className={styles.count} aria-live="polite">
-            {shown.length === rows.length ? `${rows.length.toLocaleString()} players` : `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} players`}
-          </p>
-        )}
-        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /></div>}
       </div>
 
       {seasons && season != null && (
-        <div className={styles.filters}>
+        <div className={`${styles.filters} board-wide`}>
           <FilterBar
             seasons={seasons.seasons} season={season} onSeason={setSeason}
             filters={filters} onFilters={(change, opts) => update(change, undefined, opts?.replace)}
             resultLabel={`${(shown?.length ?? 0).toLocaleString()} ${shown?.length === 1 ? "player" : "players"}`}
             onApplyView={applyView} currentQuery={writeFilters(new URLSearchParams(), filters, sort).toString()}
             conferences={conferences} midMajors={midMajors} compact={compact}
+            advanced={advanced} onAdvanced={setAdvanced}
           />
-          <ActiveFilters filters={filters} onFilters={(change) => update(change)} onClear={clearAll} />
         </div>
       )}
+
+      {/* Sits on the table's top rule: result count and active filters on the left, the shading key on the right. */}
+      <div className={styles.board}>
+      <div className={styles.tableBar}>
+        {rows && shown && (
+          <p className={styles.count} aria-live="polite">
+            {shown.length === rows.length ? `${rows.length.toLocaleString()} players` : `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} players`}
+          </p>
+        )}
+        {!compact && <SavedMenu filters={filters} currentQuery={writeFilters(new URLSearchParams(), filters, sort).toString()} onApplyView={applyView} />}
+        <ActiveFilters filters={filters} onFilters={(change) => update(change)} onClear={clearAll} />
+        {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /><ShadingSwitch /></div>}
+      </div>
 
       {failure && (
         <div className={styles.error} role="alert">
@@ -135,12 +156,9 @@ export function BoardPage() {
         </div>
       )}
       {shown && shown.length > 0 && season != null && (compact
-        ? <BoardList rows={shown} openId={openId} onOpen={(r) => setOpen(r.id)} />
-        : <BoardTable rows={shown} openId={openId} onOpen={(r) => setOpen(r.id)} sorting={[{ id: sort.id, desc: sort.desc }]} onSortingChange={onSortingChange} />)}
-
-      {season != null && (
-        <PlayerDrawer row={openRow} season={season} boardSize={rows?.length ?? 0} onClose={() => setOpen(null)} />
-      )}
+        ? <BoardList rows={shown} season={season} />
+        : <BoardTable rows={shown} season={season} advanced={advanced} onOpen={openPlayer} sorting={[sortShown ? { id: sort.id, desc: sort.desc } : { id: DEFAULT_SORT.id, desc: DEFAULT_SORT.desc }]} onSortingChange={onSortingChange} />)}
+      </div>
     </>
   );
 }

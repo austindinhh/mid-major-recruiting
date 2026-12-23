@@ -10,8 +10,9 @@ import type { PlayerFile, ZoneAverages } from "../data/types";
 import { confName } from "../lib/conferences";
 import { className, height, num, ordinal, pctShown, seasonLabel, signed } from "../lib/format";
 import { heatStyle } from "../lib/heat";
+import { teamPath } from "../lib/links";
 import { STATS } from "../lib/stats";
-import { useDarkMode } from "../lib/useDarkMode";
+import { useDarkMode } from "../lib/theme";
 import { MIN_MPG } from "../lib/volume";
 import styles from "./PlayerPage.module.css";
 
@@ -57,7 +58,7 @@ export function PlayerPage() {
     return () => { document.title = "Scouting Board"; };
   }, [player]);
 
-  const backLink = <Link className={styles.back} to={back}>Back to the board</Link>;
+  const backLink = <Link className={styles.back} to={back}>{back.startsWith("/team/") ? "Back to the team" : "Back to the board"}</Link>;
 
   if (seasonsError || current?.error) {
     return (
@@ -110,7 +111,7 @@ export function PlayerPage() {
           </dl>
         </div>
         <div className={styles.team}>
-          <span className={styles.teamName}>{bio.team}</span>
+          <Link className={styles.teamName} to={teamPath(bio.team, season)} state={{ back: location.state ? back : undefined }}>{bio.team}</Link>
           <span className={styles.conf}>{confName(bio.conf)}</span>
         </div>
         <div className={styles.proj}>
@@ -131,7 +132,7 @@ export function PlayerPage() {
                 <dt><DefButton label={s.label}><p className="def-p">{s.help}</p></DefButton></dt>
                 <dd className={styles.value}>{num(raw, s.digits)}</dd>
                 {p != null && (
-                  <dd className={styles.chip} style={heatStyle(p, dark)}>
+                  <dd className={styles.chip} style={heatStyle(p, dark, "strip")}>
                     {ordinal(p)}<span className="visually-hidden"> percentile among {posLabel}</span>
                   </dd>
                 )}
