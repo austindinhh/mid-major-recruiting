@@ -1,13 +1,6 @@
 /* Full content width: each section puts its explanation on the left and a visual on the right. */
 .title { margin: 0 0 var(--s-3); font-family: var(--font-plate); font-weight: 800; font-size: var(--text-3xl); line-height: 1; letter-spacing: -0.01em; }
-.lede { max-width: 52rem; margin: 0 0 var(--s-5); font-size: var(--text-lg); line-height: 1.45; }
-
-/* Key numbers in the site's stat-strip style. */
-.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; background: var(--strip-bg); }
-.strip > div { padding: var(--s-3) var(--s-5); border-left: 2px solid var(--strip-divider); }
-.strip > div:first-child { border-left: 0; }
-.strip dt { font-size: var(--text-xs); color: var(--ink-muted); }
-.strip dd { margin: 0; font-family: var(--font-plate); font-weight: 700; font-size: var(--text-2xl); line-height: 1.15; }
+.lede { max-width: 52rem; margin: 0; font-size: var(--text-lg); line-height: 1.45; }
 
 .section { margin-top: var(--s-7); }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-4); margin: 0 0 var(--s-4); padding-bottom: var(--s-2); border-bottom: var(--section-rule) solid var(--rule); }
@@ -49,15 +42,15 @@
 .formulaHead { display: flex; align-items: center; gap: var(--s-1); margin-bottom: var(--s-4); font-size: var(--text-sm); font-weight: 600; }
 .rootRow { display: inline-flex; align-items: center; gap: var(--s-1); }
 
-/* Limits: a ruled list, term on the left. */
+/* Limits: short rows, term on the left, separated by space alone. */
 .limits { margin: 0; }
-.limits > div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--s-4); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.limits > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--s-4); padding: var(--s-2) 0; }
 .limits > div:first-child { padding-top: 0; }
 .limits dt { font-weight: 600; }
 .limits dd { margin: 0; }
 
 
-/* Fact lists: term over its value, ruled like the limits list. */
+/* Fact lists: values wrap, so a rule marks where each entry ends. */
 .facts { margin: 0; }
 .prose .facts { margin-top: var(--s-5); }
 .facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
@@ -82,16 +75,11 @@
   .formulas { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
-  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .strip > div:nth-child(3) { border-left: 0; }
-  .strip > div:nth-child(n + 3) { border-top: 2px solid var(--strip-divider); }
   .limits > div, .facts > div { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
 }
 @media (max-width: 600px) {
   .title { font-size: 2.25rem; }
   .lede { font-size: var(--text-md); }
-  .strip > div { padding: var(--s-2) var(--s-3); }
-  .strip dd { font-size: var(--text-xl); }
   .formula { padding: var(--s-3); }
   .nowrap { white-space: normal; }
   /* One row per equation; a label stays inline unless what follows is too wide (the square roots). */

@@ -58,7 +58,7 @@ export function PrpgSpread({ dist, season }: { dist: Data["high_major_prpg"]; se
             return (
               <g key={r.name}>
                 {i > 0 && <line className={styles.bandRule} x1={a} x2={a} y1={4} y2={H - bottom} />}
-                <text className={styles.bandName} x={(a + b) / 2} y={14} textAnchor="middle">{narrow ? r.short : r.name}</text>
+                <text className={styles.bandName} x={(a + b) / 2} y={14} textAnchor="middle">{b - a < 120 ? r.short : r.name}</text>
                 <text className={styles.bandShare} x={(a + b) / 2} y={32} textAnchor="middle">{pct(share[i])}</text>
               </g>
             );

@@ -86,13 +86,6 @@ export function MethodologyPage() {
         replacement-level player, in his first season at a Big Ten school.
       </p>
 
-      <dl className={styles.strip}>
-        <div><dt>Transfers studied</dt><dd>{approx(data.transfers)}</dd></div>
-        <div><dt>Seasons of data</dt><dd>Since {seasonLabel(data.first_season)}</dd></div>
-        <div><dt>Moves up within one role of the projection</dt><dd>{Math.round(data.moves_up.within_one * 100)}%</dd></div>
-        <div><dt>Past moves up checked</dt><dd>{approx(data.moves_up.n)}</dd></div>
-      </dl>
-
       <nav className={styles.toc} aria-label="On this page">
         <a href="#prpg">The number</a>
         <a href="#accuracy">How far to trust it</a>
