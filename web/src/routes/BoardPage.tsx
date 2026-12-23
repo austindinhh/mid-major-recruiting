@@ -3,8 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SortingState, Updater } from "@tanstack/react-table";
 import { useApp } from "../appContext";
 import { BoardList, BoardListSkeleton } from "../components/BoardList";
-import { ADVANCED_COLUMNS, BASIC_COLUMNS, BoardTable, BoardTableSkeleton, COLUMN_HEADERS, COLUMN_HELP } from "../components/BoardTable";
-import { ActiveFilters, FilterBar, ShadingSwitch } from "../components/FilterBar";
+import { ADVANCED_COLUMNS, BASIC_COLUMNS, BoardTable, BoardTableSkeleton, COLUMN_HELP, columnHeader } from "../components/BoardTable";
+import { ActiveFilters, FilterBar, SavedMenu, ShadingSwitch } from "../components/FilterBar";
 import { HeatKey } from "../components/HeatKey";
 import { InfoButton } from "../components/InfoButton";
 import { loadBoard } from "../data/load";
@@ -95,8 +95,8 @@ export function BoardPage() {
             ? <p className="def-p">Open a player to see his percentile among players at his position for each stat.</p>
             : <p className="def-p">Stat shading shows his percentile among players at his position, using the key above the table. Hover a stat for its exact percentile, or open a player to see all of them. TO% is flipped: blue means few turnovers. Players under {MIN_FGA} shot attempts sort last on TS% and FTR, and players under {MIN_MPG} minutes a game sort last on the other rate stats.</p>}
           <dl className={styles.glossary}>
-            {(Object.keys(COLUMN_HELP) as (keyof typeof COLUMN_HELP)[]).map((k) => (
-              <div key={k}><dt>{COLUMN_HEADERS[k]}</dt><dd>{COLUMN_HELP[k]}</dd></div>
+            {(Object.keys(COLUMN_HELP) as (keyof typeof COLUMN_HELP)[]).filter((k) => advanced || !ADVANCED_COLUMNS.has(k)).map((k) => (
+              <div key={k}><dt>{season != null ? columnHeader(k, season) : k}</dt><dd>{COLUMN_HELP[k]}</dd></div>
             ))}
           </dl>
           </>}
@@ -117,12 +117,14 @@ export function BoardPage() {
       )}
 
       {/* Sits on the table's top rule: result count and active filters on the left, the shading key on the right. */}
+      <div className={styles.board}>
       <div className={styles.tableBar}>
         {rows && shown && (
           <p className={styles.count} aria-live="polite">
             {shown.length === rows.length ? `${rows.length.toLocaleString()} players` : `${shown.length.toLocaleString()} of ${rows.length.toLocaleString()} players`}
           </p>
         )}
+        {!compact && <SavedMenu filters={filters} currentQuery={writeFilters(new URLSearchParams(), filters, sort).toString()} onApplyView={applyView} />}
         <ActiveFilters filters={filters} onFilters={(change) => update(change)} onClear={clearAll} />
         {!compact && !failure && shown?.length !== 0 && <div className={styles.key}><HeatKey /><ShadingSwitch /></div>}
       </div>
@@ -156,6 +158,7 @@ export function BoardPage() {
       {shown && shown.length > 0 && season != null && (compact
         ? <BoardList rows={shown} season={season} />
         : <BoardTable rows={shown} season={season} advanced={advanced} onOpen={openPlayer} sorting={[sortShown ? { id: sort.id, desc: sort.desc } : { id: DEFAULT_SORT.id, desc: DEFAULT_SORT.desc }]} onSortingChange={onSortingChange} />)}
+      </div>
     </>
   );
 }

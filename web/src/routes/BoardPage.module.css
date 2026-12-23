@@ -2,6 +2,10 @@
 .header h1 { margin: 0; font-family: var(--font-plate); font-weight: 800; font-size: var(--text-2xl); line-height: 1.1; }
 .count { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 .key { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); }
+/* The table bar and the table end where the table's columns end, so Basic doesn't spread across wide screens. */
+.board > * { max-width: var(--table-width, none); }
+/* Two lines at most: count, Saved, key and Shading first; chips always wrap on a line of their own below. */
+.tableBar > ul { order: 1; flex-basis: 100%; }
 .tableBar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); min-height: 40px; padding: var(--s-1) 0 var(--s-2); }
 .error { padding: var(--s-4); border: 1px solid var(--rule); }
 .error p { margin: 0 0 var(--s-3); }

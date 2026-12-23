@@ -29,6 +29,8 @@
 .menuButton:has(+ .pop:popover-open) { background: var(--hover); border-color: var(--ink-muted); }
 
 .segmented { gap: 2px; padding: 3px; }
+/* The detail switch changes what the board shows, so it stands a little apart from the filters after it. */
+.detail { margin-right: var(--s-3); }
 
 .segmented .inlineLabel { padding: 0 var(--s-2) 0 var(--s-2); }
 /* The G F C and Fr So Jr Sr options explain themselves; their group labels go first when the row gets tight. */

@@ -6,7 +6,7 @@ import {
 import { Link } from "react-router-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { BoardRow, PctStat } from "../data/types";
-import { height, num, ordinal, pctShown } from "../lib/format";
+import { height, num, ordinal, pctShown, seasonLabel } from "../lib/format";
 import { heatStyle } from "../lib/heat";
 import { boardState, playerPath, teamPath } from "../lib/links";
 import { useShading } from "../lib/prefs";
@@ -15,9 +15,8 @@ import { MIN_FGA, MIN_MPG } from "../lib/volume";
 import styles from "./Board.module.css";
 
 const ROW_HEIGHT = 40;
-const MAX_STRETCH = 1.35;
-// Width left over after the even stretch goes to the name columns, so Basic mode doesn't spread into wide gaps.
-const FLEX_COLUMNS = new Set(["player", "team"]);
+// Columns may widen a little to use spare room; past that the table (and the bar above it) ends where its columns end.
+const MAX_STRETCH = 1.5;
 const col = createColumnHelper<BoardRow>();
 
 const QUALIFIES: Partial<Record<PctStat, (r: BoardRow) => boolean>> = {
@@ -38,8 +37,10 @@ interface Meta {
 
 // Column definitions: instant tooltips on the headers, and a list in the board's info popover for touch and keyboard.
 export const COLUMN_HELP = {
-  projected_porpag: "Projected points over replacement per game (PRPG) at a Big Ten school. The board is ranked by this.",
-  porpag: "His points over replacement per game (PRPG) this season, at his current school.",
+  projected_porpag: "Projected points over replacement per game (PRPG) if he played at a Big Ten school. The board is ranked by this.",
+  porpag: "His points over replacement per game (PRPG) that season, at the school he played for.",
+  g: "Games played that season.",
+  mpg: "Minutes per game.",
   dporpag: "Defensive points over replacement per game.",
   usg: "Usage rate: share of team possessions he uses.",
   ortg: "Offensive rating: points produced per 100 possessions.",
@@ -49,8 +50,10 @@ export const COLUMN_HELP = {
   ftr: "Free throw rate: free throw attempts per 100 field goal attempts.",
 };
 export const COLUMN_HEADERS: Record<keyof typeof COLUMN_HELP, string> = {
-  projected_porpag: "Big Ten proj.",
-  porpag: "This season",
+  projected_porpag: "Big Ten PRPG",
+  porpag: "PRPG",
+  g: "G",
+  mpg: "MPG",
   dporpag: "Def PRPG",
   usg: "USG%",
   ortg: "ORtg",
@@ -60,6 +63,10 @@ export const COLUMN_HEADERS: Record<keyof typeof COLUMN_HELP, string> = {
   ftr: "FTR",
 };
 
+// Current production is labeled with its season, so a past board isn't read as the live season.
+export const columnHeader = (key: keyof typeof COLUMN_HELP, season: number) =>
+  key === "porpag" ? `${seasonLabel(season)} PRPG` : COLUMN_HEADERS[key];
+
 function percentileLabel(r: BoardRow, key: PctStat): string | undefined {
   const p = pctShown(r.pct[key]);
   if (p == null) return undefined;
@@ -67,7 +74,7 @@ function percentileLabel(r: BoardRow, key: PctStat): string | undefined {
   return key === "to" ? `${label} (higher means fewer turnovers)` : label;
 }
 
-function statColumn(key: PctStat & keyof BoardRow, header: string, digits: number, help: string, width = 64) {
+function statColumn(key: PctStat & keyof BoardRow, header: string, digits: number, help: string, width = 58) {
   const qualifies = QUALIFIES[key];
   return col.accessor((r) => (qualifies && !qualifies(r) ? undefined : (r[key] as number | null) ?? undefined), {
     id: key,
@@ -94,24 +101,27 @@ function useColumns(season: number) {
     return [
       col.accessor("rank", { header: "Rank", sortDescFirst: false, meta: { width: 60, align: "right", sticky: 0 } satisfies Meta,
         cell: (c) => <span className={styles.rank}>{c.getValue()}</span> }),
-      col.accessor("player", { header: "Player", sortDescFirst: false, meta: { width: 196, align: "left", sticky: 60 } satisfies Meta,
+      col.accessor("player", { header: "Player", sortDescFirst: false, meta: { width: 184, align: "left", sticky: 60 } satisfies Meta,
         cell: (c) => <Link className={`${styles.link} ${styles.name}`} to={playerPath(c.row.original.id, season)} state={boardState()} tabIndex={-1} title={c.getValue()}>{c.getValue()}</Link> }),
-      col.accessor("team", { header: "Team", sortDescFirst: false, meta: { width: 180, align: "left" } satisfies Meta,
+      col.accessor("team", { header: "Team", sortDescFirst: false, meta: { width: 160, align: "left" } satisfies Meta,
         cell: (c) => <Link className={styles.link} to={teamPath(c.getValue(), season)} state={boardState()} tabIndex={-1} title={c.getValue()}>{c.getValue()}</Link> }),
       col.accessor("conf", { header: "Conf", sortDescFirst: false, meta: { width: 48, align: "left" } satisfies Meta }),
       col.accessor((r) => r.exp ?? undefined, { id: "exp", header: "Class", sortUndefined: "last", meta: { width: 48, align: "left" } satisfies Meta,
         sortingFn: (a, b) => CLASS_ORDER.indexOf(a.original.exp ?? "") - CLASS_ORDER.indexOf(b.original.exp ?? ""),
         cell: (c) => c.getValue() ?? "–" }),
-      col.accessor((r) => r.pos ?? undefined, { id: "pos", header: "Position", sortUndefined: "last", meta: { width: 88, align: "left" } satisfies Meta,
+      col.accessor((r) => r.pos ?? undefined, { id: "pos", header: "Position", sortUndefined: "last", meta: { width: 80, align: "left" } satisfies Meta,
         cell: (c) => c.getValue() ?? "–" }),
-      col.accessor((r) => r.inches ?? undefined, { id: "inches", header: "Height", sortUndefined: "last", sortDescFirst: true, meta: { width: 72, align: "right" } satisfies Meta,
+      col.accessor((r) => r.inches ?? undefined, { id: "inches", header: "Height", sortUndefined: "last", sortDescFirst: true, meta: { width: 64, align: "right" } satisfies Meta,
         cell: (c) => height(c.getValue() as number | undefined) }),
+      col.accessor("g", { header: COLUMN_HEADERS.g, sortDescFirst: true, meta: { width: 44, align: "right", help: COLUMN_HELP.g } satisfies Meta }),
+      col.accessor((r) => r.mpg ?? undefined, { id: "mpg", header: COLUMN_HEADERS.mpg, sortUndefined: "last", sortDescFirst: true, meta: { width: 52, align: "right", help: COLUMN_HELP.mpg } satisfies Meta,
+        cell: (c) => num(c.getValue() as number | undefined, 1) }),
       col.accessor("projected_porpag", {
         header: COLUMN_HEADERS.projected_porpag, sortDescFirst: true,
-        meta: { width: 100, align: "right", help: COLUMN_HELP.projected_porpag } satisfies Meta,
+        meta: { width: 96, align: "right", help: COLUMN_HELP.projected_porpag } satisfies Meta,
         cell: (c) => <b className={styles.proj}>{num(c.getValue() as number, 2)}</b>,
       }),
-      statColumn("porpag", COLUMN_HEADERS.porpag, 2, COLUMN_HELP.porpag, 88),
+      statColumn("porpag", columnHeader("porpag", season), 2, COLUMN_HELP.porpag, 84),
       statColumn("dporpag", COLUMN_HEADERS.dporpag, 2, COLUMN_HELP.dporpag, 76),
       statColumn("usg", COLUMN_HEADERS.usg, 1, COLUMN_HELP.usg),
       statColumn("ortg", COLUMN_HEADERS.ortg, 1, COLUMN_HELP.ortg),
@@ -125,7 +135,7 @@ function useColumns(season: number) {
 
 const columnId = (c: ColumnDef<BoardRow, unknown>) => c.id ?? (c as { accessorKey?: string }).accessorKey ?? "";
 const CLASS_ORDER = ["Fr", "So", "Jr", "Sr", "Gr"];
-export const BASIC_COLUMNS = new Set<string>(["rank", "player", "team", "conf", "exp", "pos", "inches", "projected_porpag", "porpag"]);
+export const BASIC_COLUMNS = new Set<string>(["rank", "player", "team", "conf", "exp", "pos", "inches", "g", "mpg", "projected_porpag", "porpag"]);
 export const ADVANCED_COLUMNS = new Set<string>(["dporpag", "usg", "ortg", "ts", "ast", "to", "ftr"]);
 const SHADED = new Set<string>(["porpag", "dporpag", "usg", "ortg", "ts", "ast", "to", "ftr"]);
 
@@ -162,17 +172,11 @@ export function BoardTable({ rows, season, advanced, onOpen, sorting, onSortingC
   const tableRows = table.getRowModel().rows;
   const dark = useDarkMode();
   const shading = useShading();
-  // Columns stretch together to fill the frame (up to a limit), so Basic mode has no empty band on the right.
   const [frameWidth, setFrameWidth] = useState(0);
   const baseWidth = columns.reduce((sum, c) => sum + ((c.meta as Meta).width ?? 80), 0);
   const stretch = frameWidth ? Math.min(MAX_STRETCH, Math.max(1, frameWidth / baseWidth)) : 1;
   const px = (w: number) => Math.floor(w * stretch);
-  const leftover = frameWidth ? Math.max(0, frameWidth - 2 - baseWidth * stretch) : 0;
-  const flexBase = columns.reduce((sum, c) => sum + (FLEX_COLUMNS.has(columnId(c)) ? (c.meta as Meta).width ?? 80 : 0), 0);
-  const colWidth = (c: ColumnDef<BoardRow, unknown>) => {
-    const w = (c.meta as Meta).width ?? 80;
-    return px(w) + (flexBase && FLEX_COLUMNS.has(columnId(c)) ? Math.floor(leftover * w / flexBase) : 0);
-  };
+  const colWidth = (c: ColumnDef<BoardRow, unknown>) => px((c.meta as Meta).width ?? 80);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -249,8 +253,11 @@ export function BoardTable({ rows, season, advanced, onOpen, sorting, onSortingC
     const el = scrollRef.current;
     if (!el) return;
     setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-    setFrameWidth(el.clientWidth);
-    el.parentElement?.style.setProperty("--scrollbar", `${el.offsetWidth - el.clientWidth}px`);
+    const scrollbar = el.offsetWidth - el.clientWidth;
+    // Room comes from the board wrapper, not the frame, since the frame itself shrinks to the table.
+    const room = el.parentElement?.parentElement?.clientWidth;
+    if (room) setFrameWidth(room - scrollbar);
+    el.parentElement?.style.setProperty("--scrollbar", `${scrollbar}px`);
   };
   // Focusing an off-screen header scrolls the table; keep that header's tooltip and move it along.
   const onScroll = () => {
@@ -265,6 +272,7 @@ export function BoardTable({ rows, season, advanced, onOpen, sorting, onSortingC
     checkOverflow();
     const observer = new ResizeObserver(checkOverflow);
     observer.observe(el);
+    if (el.parentElement?.parentElement) observer.observe(el.parentElement.parentElement);
     return () => observer.disconnect();
   }, [advanced]);
 
@@ -272,6 +280,11 @@ export function BoardTable({ rows, season, advanced, onOpen, sorting, onSortingC
   const padTop = items.length ? items[0].start : 0;
   const padBottom = items.length ? virtualizer.getTotalSize() - items[items.length - 1].end : 0;
   const totalWidth = columns.reduce((sum, c) => sum + colWidth(c), 0);
+  // The board wrapper caps the table bar and frame at the table's width (plus its scrollbar).
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    el?.parentElement?.parentElement?.style.setProperty("--table-width", `${totalWidth + (el.offsetWidth - el.clientWidth)}px`);
+  }, [totalWidth]);
 
   return (
     <div className={styles.frame} data-more-right={moreRight || undefined}>

@@ -48,7 +48,6 @@ const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) =>
 function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery, onApplyView, conferences, midMajors, advanced, onAdvanced, stacked }: Props & { stacked: boolean }) {
   const confPop = useId();
   const rangePop = useId();
-  const viewsPop = useId();
   const set = (patch: (f: Filters) => Partial<Filters>, opts?: { replace?: boolean }) => onFilters((f) => ({ ...f, ...patch(f) }), opts);
   const slider = (key: RangeKey) => {
     const def = RANGES[key];
@@ -73,14 +72,11 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
     ? <div className={styles.field}><span className={styles.label}>{label}</span>{control}</div>
     : control;
   const inline = (label: string, className = "") => stacked ? null : <span className={`${styles.inlineLabel} ${className}`}>{label}</span>;
-  const savedViews = (
-    <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />
-  );
 
   return (
     <div className={stacked ? styles.stacked : styles.row}>
       {!stacked && (
-        <div className={styles.segmented} role="group" aria-label="Detail level">
+        <div className={`${styles.segmented} ${styles.detail}`} role="group" aria-label="Detail level">
           <button type="button" className={styles.toggle} aria-pressed={!advanced} onClick={() => onAdvanced(false)}>Basic</button>
           <button type="button" className={styles.toggle} aria-pressed={advanced} onClick={() => onAdvanced(true)}>Advanced</button>
         </div>
@@ -121,7 +117,7 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
         <>
           {field("Conference", conferencePicker)}
           {field("Minutes, height and usage", ranges)}
-          {field("Saved filters", savedViews)}
+          {field("Saved filters", <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />)}
         </>
       ) : (
         <>
@@ -141,14 +137,25 @@ function Controls({ seasons, season, onSeason, filters, onFilters, currentQuery,
               <div className={`${styles.pop} ${styles.rangePop}`} id={`${rangePop}-${key}`} popover="auto">{slider(key)}</div>
             </Fragment>
           ))}
-          <button type="button" className={styles.menuButton} popoverTarget={viewsPop}>
-            <span className={styles.value}>Saved</span>
-            <Chevron />
-          </button>
-          <div className={styles.pop} id={viewsPop} popover="auto">{savedViews}</div>
         </>
       )}
     </div>
+  );
+}
+
+// Saved filter sets. On desktop it sits in the table bar, since it saves and restores the view shown below it.
+export function SavedMenu({ filters, currentQuery, onApplyView }: Pick<Props, "filters" | "currentQuery" | "onApplyView">) {
+  const id = useId();
+  return (
+    <>
+      <button type="button" className={styles.menuButton} popoverTarget={id}>
+        <span className={styles.value}>Saved</span>
+        <Chevron />
+      </button>
+      <div className={styles.pop} id={id} popover="auto">
+        <SavedViews currentQuery={currentQuery} hasFilters={activeCount(filters) > 0} defaultName={filterChips(filters).map((c) => c.label).join("; ")} onApply={onApplyView} />
+      </div>
+    </>
   );
 }
 

@@ -5,7 +5,7 @@ import { InfoButton, SectionHead } from "../components/InfoButton";
 import { loadTeam } from "../data/load";
 import type { TeamFile, TeamRatingKey } from "../data/types";
 import { confName } from "../lib/conferences";
-import { height, num, ordinal } from "../lib/format";
+import { height, num, ordinal, seasonLabel } from "../lib/format";
 import { heatStyle } from "../lib/heat";
 import { playerPath } from "../lib/links";
 import { useDarkMode } from "../lib/theme";
@@ -121,12 +121,12 @@ export function TeamPage() {
                 <tr>
                   <th scope="col">Player</th>
                   <th scope="col">Board rank</th>
-                  <th scope="col">Big Ten proj.</th>
-                  <th scope="col">This season</th>
+                  <th scope="col">Big Ten PRPG</th>
+                  <th scope="col">{seasonLabel(season)} PRPG</th>
                   <th scope="col">Def PRPG</th>
-                  <th scope="col" className={styles.left}>Pos</th>
+                  <th scope="col" className={styles.left}>Position</th>
                   <th scope="col" className={styles.left}>Class</th>
-                  <th scope="col">Ht</th>
+                  <th scope="col">Height</th>
                   <th scope="col">G</th>
                   <th scope="col">MPG</th>
                   <th scope="col">Min%</th>
