@@ -42,7 +42,6 @@
   --zone-near: #EEF0F3;
   /* Sequential navy ramp, low to high, for scales and parts-of-a-whole bars. */
   --seq-0: #E3E9F2; --seq-1: #C3D0E4; --seq-2: #93AACF; --seq-3: #5375A8; --seq-4: #13294B;
-  --on-seq-0: #13294B; --on-seq-1: #13294B; --on-seq-2: #13294B; --on-seq-3: #FFFFFF; --on-seq-4: #FFFFFF;
   --zone-worse: #F3A46E;
   --bar-pos: var(--illinois-navy);
   --bar-neg: #7F93B5;
@@ -97,8 +96,7 @@
   --zone-better: #3F68A8;
   --zone-near: #30343A;
   --zone-worse: #A4521C;
-  --seq-0: #22262C; --seq-1: #2B4268; --seq-2: #44659A; --seq-3: #7C97C4; --seq-4: #D3DEEE;
-  --on-seq-0: #E8EAED; --on-seq-1: #E8EAED; --on-seq-2: #FFFFFF; --on-seq-3: #141619; --on-seq-4: #141619;
+  --seq-0: #2A2E35; --seq-1: #44659A; --seq-2: #6F8FC4; --seq-3: #A3B8DC; --seq-4: #DCE5F2;
   --bar-pos: #C9D6EA;
   --bar-neg: #5C7397;
   --court-line: #8FA6CB;
