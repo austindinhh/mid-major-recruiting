@@ -221,16 +221,21 @@ export function MovingUp({ rows }: { rows: Data["moving_up"] }) {
     <figure className={styles.fig}>
       <div ref={ref} className={styles.wrap}>
         <svg width={width} height={H} role="img"
-          aria-label={`The typical player before and after moving up. ${rows.map((r) => `${ROLES[r.role].name}: ${num(r.before, 1)} before, ${num(r.after, 1)} after`).join(". ")}.`}>
+          aria-label={`The typical player at his old school and after moving up to a high-major. ${rows.map((r) => `${ROLES[r.role].name}: ${num(r.before, 1)} before, ${num(r.after, 1)} after`).join(". ")}.`}>
           <line className={styles.axisLine} x1={x1} x2={x1} y1={padY - 8} y2={H - padY + 8} />
           <line className={styles.axisLine} x1={x2} x2={x2} y1={padY - 8} y2={H - padY + 8} />
-          <text className={styles.colLabel} x={x1} y={12} textAnchor="middle">Before</text>
-          <text className={styles.colLabel} x={x2} y={12} textAnchor="middle">After</text>
-          {rows.map((r) => (
+          <text className={styles.colLabel} x={x1} y={12} textAnchor="middle">Old school</text>
+          <text className={styles.colLabel} x={x2} y={12} textAnchor="middle">High-major</text>
+          {rows.map((r) => {
+            // Each line is an arrow from the old school to the high-major; its tip is the "after" value.
+            const [ax, ay, bx, by] = [x1, y(r.before), x2, y(r.after)];
+            const len = Math.hypot(bx - ax, by - ay), [ux, uy] = [(bx - ax) / len, (by - ay) / len];
+            const [hx, hy] = [bx - ux * 10, by - uy * 10];
+            return (
             <g key={r.role}>
-              <line className={styles.slope} x1={x1} y1={y(r.before)} x2={x2} y2={y(r.after)} />
-              <circle className={styles.slopeDot} cx={x1} cy={y(r.before)} r={4.5} />
-              <circle className={styles.slopeDot} cx={x2} cy={y(r.after)} r={4.5} />
+              <line className={styles.slope} x1={ax} y1={ay} x2={hx} y2={hy} />
+              <path className={styles.arrowHead} d={`M${bx},${by} L${hx - uy * 5},${hy + ux * 5} L${hx + uy * 5},${hy - ux * 5} Z`} />
+              <circle className={styles.slopeDot} cx={ax} cy={ay} r={4.5} />
               <text className={styles.slopeName} x={x1 - 12} y={y(r.before)} dy="0.32em" textAnchor="end">
                 {narrow ? ROLES[r.role].short : ROLES[r.role].name} <tspan className={styles.slopeVal}>{num(r.before, 2)}</tspan>
               </text>
@@ -238,10 +243,11 @@ export function MovingUp({ rows }: { rows: Data["moving_up"] }) {
                 <tspan className={styles.slopeVal}>{num(r.after, 2)}</tspan> {narrow ? ROLES[roleOf(r.after)].short : ROLES[roleOf(r.after)].name}
               </text>
             </g>
-          ))}
+            );
+          })}
         </svg>
       </div>
-      <figcaption className={styles.caption}>Typical PRPG, last season at a lower level and first season at a high-major</figcaption>
+      <figcaption className={styles.caption}>Typical PRPG in his last season at the old school and his first at the high-major</figcaption>
     </figure>
   );
 }

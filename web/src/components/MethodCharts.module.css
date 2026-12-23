@@ -77,6 +77,7 @@
 .colLabel { font-size: 12px; font-weight: 600; fill: var(--ink-muted); }
 .slope { stroke: var(--ink); stroke-width: 2; }
 .slopeDot { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
+.arrowHead { fill: var(--ink); }
 .slopeName { font-size: 13px; font-weight: 600; fill: var(--ink); }
 .slopeVal { font-weight: 400; font-variant-numeric: tabular-nums; }
 
