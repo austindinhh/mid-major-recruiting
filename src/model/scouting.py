@@ -15,7 +15,7 @@ from ..config import (
 from ..features.build import FEATURE_COLS
 
 FEATURE_LABELS = {
-    "porpag":           "Current PRPG",
+    "porpag":           "PRPG",
     "ft_pct":           "Free throw percentage",
     "team_barthag":     "Team strength",
     "destination_level":"Size of the jump in competition",
@@ -30,7 +30,7 @@ FEATURE_LABELS = {
     "ts":               "True shooting percentage",
     "ast":              "Assist rate",
     "oreb_rate":        "Offensive rebounding rate",
-    "dporpag":          "Defensive PRPG",
+    "dporpag":          "Def PRPG",
     "blk":              "Block rate",
     "stl":              "Steal rate",
     "ftr":              "Free throw rate",

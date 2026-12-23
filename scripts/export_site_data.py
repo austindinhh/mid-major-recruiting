@@ -187,12 +187,32 @@ def comp_demo(training_pairs, hist_preds) -> dict | None:
     }
 
 
-def methodology(player_seasons, training_pairs, hist_preds, model, folds, season) -> dict:
+def past_examples(up: pd.DataFrame, on_board: dict) -> list[dict]:
+    """Named past moves up, picked by rule so none are hand-chosen: the three projected stars the model came closest
+    on, the two it missed by most, and the player it undersold most."""
+    stars = up[up["projected_porpag"] >= 3]
+    picks = [("hit", stars.loc[stars["error"].abs().nsmallest(3).index]),
+             ("miss", stars.nsmallest(2, "error")),
+             ("undersold", up.nlargest(1, "error"))]
+    return [{"kind": kind, "id": int(r["id"]), "player": r["player"], "from_team": r["from_team"], "to_team": r["to_team"],
+             "season": int(r["season"]), "dest_season": int(r["dest_season"]),
+             "projected": r["projected_porpag"], "actual": r["actual_porpag"],
+             "linked": int(r["id"]) in on_board.get(int(r["season"]), ())}
+            for kind, rows in picks for r in rows.to_dict("records")]
+
+
+def methodology(player_seasons, training_pairs, hist_preds, model, folds, season, on_board) -> dict:
     """Every number the Methodology page prints, read from the pipeline's own files."""
     scores = json.loads(MODEL_SCORES_PATH.read_text(encoding="utf-8"))
-    moves = hist_preds.merge(training_pairs[["id", "season", "dest_season", "porpag"]],
-                             on=["id", "season", "dest_season"])
+    up_preds = hist_preds[hist_preds["to_conf"].isin(HIGH_MAJOR_CONFERENCES)
+                          & ~hist_preds["from_conf"].isin(HIGH_MAJOR_CONFERENCES)]
 
+    # What PRPG looks like at the level the board projects to: every high-major player with enough games.
+    hm = player_seasons[(player_seasons["year"] == season) & player_seasons["conf"].isin(HIGH_MAJOR_CONFERENCES)
+                        & (player_seasons["g"] >= MIN_GAMES)]
+    bin_edges = np.arange(-2, 6.5, 0.5)
+    binned = np.clip(np.floor(hm["porpag"].dropna() * 2) / 2, bin_edges[0], bin_edges[-1])
+    hm_counts = binned.value_counts()
 
     # What moving up typically does: every move to a high-major, grouped by the role he had before it.
     up = training_pairs[training_pairs["to_conf"].isin(HIGH_MAJOR_CONFERENCES)
@@ -205,16 +225,19 @@ def methodology(player_seasons, training_pairs, hist_preds, model, folds, season
                           "after": group["target"].median(), "after_p25": group["target"].quantile(.25),
                           "after_p75": group["target"].quantile(.75)})
 
-    # For each projected role, the share of players who actually ended up in each role.
+    # For each projected role, the share of past moves up that actually ended up in each role (out-of-fold).
     edges = [-np.inf, 0, 1, 2, 3, np.inf]
-    projected_role = pd.cut(moves["projected_porpag"], edges, labels=False)
-    actual_role = pd.cut(moves["actual_porpag"], edges, labels=False)
-    roles = [{"role": int(r), "shares": [float((actual_role[projected_role == r] == k).mean()) for k in range(5)]}
+    projected_role = pd.cut(up_preds["projected_porpag"], edges, labels=False)
+    actual_role = pd.cut(up_preds["actual_porpag"], edges, labels=False)
+    roles = [{"role": int(r), "n": int((projected_role == r).sum()),
+              "shares": [float((actual_role[projected_role == r] == k).mean()) for k in range(5)]}
              for r in range(1, 5)]
+    role_gap = (actual_role - projected_role).abs()
 
     # How much each input moves projections: mean absolute contribution across the season's board players.
     players = pd.read_parquet(DATA_DIR / f"players_{season}.parquet")
     board = players[players["g"] >= MIN_GAMES]
+    top = board.loc[board["projected_porpag"].idxmax()]
     contribs, _ = contributions(board, model, folds)
     weight = (contribs.abs().mean() / contribs.abs().mean().sum()).to_dict()
 
@@ -231,7 +254,18 @@ def methodology(player_seasons, training_pairs, hist_preds, model, folds, season
         "transfers": len(training_pairs),
         "min_games": MIN_GAMES,
         "moving_up": moving_up,
+        "high_major_prpg": {"n": len(hm), "step": 0.5,
+                            "bins": [{"lo": float(lo), "n": int(hm_counts.get(lo, 0))} for lo in bin_edges]},
+        "board_points": [[round(float(a), 2), round(float(b), 2)]
+                         for a, b in board[["porpag", "projected_porpag"]].dropna().itertuples(index=False)],
+        "board_top": {"player": top["player"], "team": top["team"], "porpag": top["porpag"],
+                      "projected": top["projected_porpag"]},
         "roles": roles,
+        "moves_up": {"n": len(up_preds), "first_season": int(up_preds["dest_season"].min()),
+                     "same_role": float((role_gap == 0).mean()), "within_one": float((role_gap <= 1).mean())},
+        "examples": past_examples(up_preds, on_board),
+        "transfers_by_season": [{"season": int(s), "n": int(n)}
+                                for s, n in training_pairs.groupby("dest_season").size().items()],
         "comp_demo": comp_demo(training_pairs, hist_preds),
         "features": [{"key": f, "label": FEATURE_LABELS.get(f, f), "weight": weight.get(f, 0.0)} for f in FEATURE_COLS],
         "comp_features": [{"label": FEATURE_LABELS.get(f, f), "weight": w} for f, w in zip(COMP_FEATURES, COMP_WEIGHTS)],
@@ -370,7 +404,8 @@ def main() -> None:
     player_seasons, training_pairs, hist_preds = inputs["player_seasons"], inputs["training_pairs"], inputs["hist_preds"]
     model, folds = inputs["model"], inputs["folds"]
     _write(SITE_DATA_DIR / "methodology.json",
-           methodology(player_seasons, training_pairs, hist_preds, model, folds, app_config["default_season"]))
+           methodology(player_seasons, training_pairs, hist_preds, model, folds, app_config["default_season"],
+                       inputs["on_board"]))
 
     # seasons.json goes last so a partial export never reaches the site.
     # A --seasons run keeps the entries for seasons it did not touch.
