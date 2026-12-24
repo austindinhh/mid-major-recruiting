@@ -1,30 +1,30 @@
 # Mid-Major Recruiting
 
-A scouting board that projects how every D1 player outside the high-majors would produce at Illinois, a Big Ten program, and ranks them by that projection.
+A transfer portal scouting board for Illinois. It takes every D1 player outside the high-major conferences, projects what he would produce in his first season at a Big Ten school, and ranks them all.
 
-**Live site:** https://austindinhh.github.io/mid-major-recruiting/
+Live site: https://austindinhh.github.io/mid-major-recruiting/
 
-![The 2025-26 board, ranked by Projected PRPG, with stat cells shaded by position percentile](docs/board.png)
+![The 2025-26 board in the Advanced view, ranked by Big Ten PRPG, with stat cells shaded by percentile at the player's position](docs/board.png)
 
-## The Idea
+## Why Transfers
 
-Raw numbers don't carry over between levels. Scoring 18 points a game in the Sun Belt is worth less than 18 in the Big Ten, and a staff working the transfer portal has hundreds of players to sort through each spring.
+A player averaging 18 points in the Sun Belt probably won't average 18 in the Big Ten. How far he'd drop is hard to judge by eye, and the portal has hundreds of players to get through every spring.
 
-Transfers make the translation learnable. A player who moves from a mid-major to a high-major is the same person playing at two levels, and that has happened thousands of times. The model learns from 8,952 of those moves, 2012 to 2026, how production changes with the size of the jump, then applies it to every current player.
+Transfers give a way to measure it, since each one is the same player at two schools, often at two levels. The model trains on 8,952 D1 transfers through 2025-26. They go in every direction, and 1,267 of them are moves from outside the high-majors into one. It learns how production changes with the gap between the two conferences, then projects current players as if they were making the move.
 
-## The Site
+## What's on the Site
 
-| Page | What it shows |
-| --- | --- |
-| Board | Every D1 player with at least 10 games this season, ranked by Projected PRPG. Filter by season, conference, position and class, sort any column, and save filter sets in the browser. Stat cells are shaded by percentile at the player's position. |
-| Player | Projected box stats, the three most similar past transfers and how they did, what drives the projection, shot zones against the D1 average at his position, and a season-by-season career log. Players who already moved up also get the model's prediction next to what happened. |
-| Methodology | How the model works and how often it is right, written for coaches. |
+The board ranks everyone by Big Ten PRPG, the projection. You can filter by season, position, class and conference, sort any column, and save a set of filters in your browser. The Advanced view adds more stats and filters for minutes, height and usage. Shading shows a player's percentile at his position.
+
+Each player has a page with his projected box stats, the three past transfers most like him and how they did, the stats that pushed his projection up or down, his shooting by zone, and his career so far. If he has already moved up, the page also shows what the model predicted next to what happened.
+
+Team pages have BartTorvik's ratings with D1 ranks, plus the full roster with each player's board rank and projection. The Methodology page explains the projections for a coaching staff and shows how often they've been right.
 
 ![Marcus Domask's 2022-23 page at Southern Illinois: projection, box stats, similar transfers, what drives the projection, shot zones, career log, and the prediction next to what he did at Illinois](docs/player.png)
 
-## Key Metric: PRPG
+## PRPG
 
-PRPG is BartTorvik's [points over replacement per game](https://barttorvik.com/porpagatu.html): how many points a game a player adds on offense over a replacement-level player. Def PRPG is the same idea on defense.
+PRPG is BartTorvik's [points over replacement per game](https://barttorvik.com/porpagatu.html): how many points a game a player adds on offense over a replacement-level player. Def PRPG is the same idea on defense. The site reads PRPG as five roles:
 
 | PRPG | Role |
 | --- | --- |
@@ -34,39 +34,38 @@ PRPG is BartTorvik's [points over replacement per game](https://barttorvik.com/p
 | 2 to 3 | Starter |
 | 3 and up | Star |
 
-Projected PRPG is the model's estimate for a player's first season at a team in an average high-major conference. Separate models project points, rebounds, assists, steals and blocks the same way.
+"At a Big Ten school" means a team in an average high-major conference. Points, rebounds, assists, steals and blocks each have their own model, trained the same way.
 
-## Model
+## The Model
 
-The projection is a LightGBM model with 31 inputs in eight groups: production (including improvement from last season), team and level of competition (including the size of the jump), role, scoring and shooting, profile (height, position, class, age, recruiting rank), playmaking, rebounding and defense. The player page explains each projection with SHAP values.
+The projection comes from a LightGBM model with 31 inputs. They cover a player's production and how much it improved from last season, his role, shooting, playmaking, rebounding and defense, his height, position, class, age and recruiting rank, and the strength of his team, his conference and the one he's moving to. The player page uses SHAP values to show what moved each projection.
 
-Age is counted in whole years on November 1 of the season. When BartTorvik has no birthdate for a player, it lists October 15 and fills in the real date later, more often for players who went on to do well. Exact ages would let the model spot those placeholders and learn from what happened afterward, so it only sees whole years.
+Age is in whole years on November 1 because of a quirk in the data. When BartTorvik doesn't have a birthdate, it lists October 15 and fills in the real one later, and that happens more often for players who went on to do well. With exact ages the model could spot the placeholders and learn from something nobody knew at the time.
 
-Every model is scored with 5-fold cross-validation grouped by player, so no player appears in both training and test:
+Scores are from 5-fold cross-validation grouped by player, so nobody is in both training and test:
 
 | Model | MAE (PRPG) | RMSE |
 | --- | --- | --- |
 | No change (PRPG stays flat) | 1.006 | 1.317 |
 | Ridge regression | 0.839 ± 0.018 | 1.069 |
-| LightGBM | **0.825 ± 0.020** | 1.058 |
+| LightGBM | 0.825 ± 0.020 | 1.058 |
 
-LightGBM's typical miss is 18% smaller than assuming production stays flat. Ridge comes close, so most of the signal is close to linear; the site uses LightGBM for its small edge and its per-player SHAP explanations.
+LightGBM's average miss is 18% smaller than assuming a player's PRPG stays the same. It only just beats ridge, by less than the spread between folds, so most of the signal is close to linear. The site uses LightGBM for that small edge and for the SHAP explanations.
 
-On past-season boards, a player who later transferred gets his projection from the cross-validation model that never saw him, so the board shows what the model would have said before knowing how he did.
+On past boards, a player who later transferred is projected by the cross-validation model that never saw him. Otherwise the model would already know how he turned out.
 
-Similar transfers are the nearest past movers by weighted distance on scaled stats. A shot zone is marked better or worse only when his gap from the position average is bigger than one standard error of luck on his number of shots there.
+Similar transfers are the closest past moves into a high-major by weighted distance on scaled stats. A shot zone is colored only if the player's gap from the average at his position is bigger than one standard error for the number of shots he took there.
 
 ## Data
 
-- Player and team stats from [BartTorvik](https://barttorvik.com)
-- 15 seasons, 2011-12 through 2025-26
-- 72,316 player-seasons from 28,551 players
-- 8,952 transfers for training, counted when a player's school changes between seasons (renamed schools count as one school)
-- Board players need at least 10 games that season and must have used fewer than five seasons (2020-21 doesn't count)
+- All player and team stats come from [BartTorvik](https://barttorvik.com).
+- There are 16 seasons, 2011-12 through 2026-27, with 77,507 player-seasons from 30,597 players. 2026-27 is still being played, so it isn't used for training and the site opens on 2025-26.
+- A transfer is a player with stats at a different D1 school one or two seasons later. A school that changed its name still counts as the same school.
+- To be on a season's board, a player needs at least 10 games and fewer than five seasons used. 2020-21 doesn't count as a season used.
 
-## Project Structure
+## How It's Built
 
-The pipeline runs locally and its outputs are committed. On every push to `main`, GitHub Actions turns them into the site's JSON, builds the site and deploys it.
+The models are trained locally and committed along with the data. Every push to `main` starts a GitHub Actions run that exports the site's JSON, builds the site and deploys it.
 
 ```mermaid
 flowchart TD
@@ -82,32 +81,25 @@ src/                Python pipeline: fetch, features, model, scouting helpers
 scripts/            run_pipeline.py, generate_board.py, export_site_data.py
 data/, models/      parquet cache and trained models (committed)
 web/                the site: Vite, React, TypeScript
-.github/workflows/  deploy-site.yml builds and deploys the site on every push to main
+.github/workflows/  deploy-site.yml deploys on every push to main; refresh-data.yml updates the data weekly
 ```
 
-## Getting Started
+## Running It Locally
 
-### Prerequisites
-
-- Python 3.14
-- Node 24
-
-### Run the Site Locally
-
-The data and models are committed, so the site only needs the export step:
+You'll need Python 3.14 and Node 24. The data and models are in the repo, so you can go straight to the export:
 
 ```bash
 pip install -r requirements.txt
-python scripts/export_site_data.py   # writes web/public/data, about 145 MB, takes about 2.5 minutes
+python scripts/export_site_data.py   # writes web/public/data, about 180 MB, takes about 2.5 minutes
 
 cd web
 npm ci
 npm run dev                          # http://localhost:5173/mid-major-recruiting/
 ```
 
-### Refresh the Data
+### Refreshing the Data
 
-The `refresh-data` workflow runs every Monday from November through April, and you can also start it from the Actions tab. It downloads the current season again, reprojects its board, commits the changed files and redeploys the site. If the training data has changed, it stops without retraining the models, so retrain locally.
+The `refresh-data` workflow runs every Monday from November through April, and you can start it yourself from the Actions tab. It downloads the current season again, updates the boards, commits the new data and redeploys the site. If the training data changed, it stops without committing, and you'll need to retrain locally.
 
 To refresh or retrain by hand:
 
@@ -116,11 +108,13 @@ python scripts/run_pipeline.py --refresh   # download the current season again; 
 python scripts/generate_board.py           # boards and saved predictions for past transfers
 ```
 
-Commit `data/` and `models/` and push to `main`. The deploy workflow runs the export, builds the site and publishes it to GitHub Pages. `requirements.txt` pins the package versions that trained the saved models, since the models may not load under other versions. If you upgrade a package, retrain and commit the new models in the same push.
+Then commit `data/` and `models/` and push to `main`, which deploys the site.
+
+`requirements.txt` pins the package versions the saved models were trained with, and they may not load under others. If you upgrade a package, retrain and commit the new models in the same push.
 
 ## Limitations
 
-- True freshmen aren't on the board, because the model needs a college season to project from.
-- Projections for big jumps are less certain. Few past players moved from the bottom of D1 to the top.
-- Fit isn't modeled. The projection covers production, not scheme, role or personality.
-- Redshirt years aren't tracked, so remaining eligibility can be off.
+- Freshmen who haven't played a college season aren't on the board, since the model has nothing to project from.
+- The biggest jumps are the least certain. Few players have gone from the bottom of D1 to the top.
+- The model doesn't know about fit: scheme, personality, or the role he'd have on a new team.
+- Redshirt years aren't in the data, so a player's remaining eligibility can be off.
